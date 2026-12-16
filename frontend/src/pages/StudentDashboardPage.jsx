@@ -143,7 +143,6 @@ export default function StudentDashboardPage() {
 
   const [regModalEvent, setRegModalEvent] = useState(null);
   const [inspectTicketId, setInspectTicketId] = useState(null);
-  const [qrOnlyTicket, setQrOnlyTicket] = useState(null);
 
   const user = currentUser || { name: 'Student', email: '', department: 'Computer Science' };
   const [profileForm, setProfileForm] = useState({
@@ -1858,39 +1857,7 @@ export default function StudentDashboardPage() {
         }}
       />
 
-      <Modal
-        isOpen={Boolean(qrOnlyTicket)}
-        onClose={() => setQrOnlyTicket(null)}
-        ariaLabel="Event QR Code"
-        panelClassName="modal-panel qr-only-modal"
-      >
-        {qrOnlyTicket ? (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', position: 'relative' }}>
-            <button
-              type="button"
-              aria-label="Close QR code"
-              onClick={() => setQrOnlyTicket(null)}
-              style={{
-                position: 'absolute',
-                top: '-0.25rem',
-                right: '-0.25rem',
-                background: 'none',
-                border: 'none',
-                color: 'var(--ink)',
-                padding: '0.25rem',
-              }}
-            >
-              <Icon name="X" size={18} />
-            </button>
-            <div className="qr-code-frame">
-              <QrCodeSvg code={qrOnlyTicket.id} size={250} />
-            </div>
-            <p style={{ fontWeight: 700, fontSize: '1.0625rem', letterSpacing: '0.04em', color: 'var(--ink)' }}>
-              {qrOnlyTicket.id}
-            </p>
-          </div>
-        ) : null}
-      </Modal>
+
     </DashboardLayout>
   );
 }

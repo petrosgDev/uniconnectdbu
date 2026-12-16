@@ -6841,7 +6841,7 @@ a.table-primary-title:hover {
 }
 
 .dash-mobile-top-rail {
-  display: none;
+  display: none !important;
 }
 
 @media (max-width: 1023px) {
@@ -6851,19 +6851,11 @@ a.table-primary-title:hover {
   }
 
   .dash-content {
-    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 2rem;
   }
 
   .dash-mobile-top-rail {
-    display: block;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 45;
-    padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
-    background: var(--obsidian);
-    border-top: 1px solid var(--hairline-strong);
+    display: none !important;
   }
 
   .dash-mobile-top-track {
@@ -9082,4 +9074,63 @@ input[type="checkbox"]:not(.sr-only):focus-visible {
   background: rgba(255, 255, 255, 0.15);
   border-color: #FFFFFF;
   color: #FFFFFF;
+}
+
+/* Right Slide-Over Drawer Panel */
+.right-slide-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: flex-end;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.right-slide-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.right-slide-panel {
+  width: 100%;
+  max-width: 32rem;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--card);
+  border-left: 1px solid var(--hairline-strong);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: -8px 0 30px rgba(0, 0, 0, 0.15);
+}
+
+.right-slide-overlay.open .right-slide-panel {
+  transform: translateX(0);
+}
+
+/* Reduce unnecessary interior and double borders across cards and components */
+.pass-card-footer,
+.pass-card-media,
+.qr-inspector-head,
+.qr-inspector-tabs,
+.qr-inspector-actions,
+.qr-pass-meta-item,
+.table-card tr,
+.table-card th,
+.table-card td {
+  border-top: none !important;
+  border-bottom: none !important;
+  border-left: none !important;
+  border-right: none !important;
+}
+
+hr {
+  border: none !important;
+  height: 0 !important;
+  margin: 1rem 0 !important;
 }

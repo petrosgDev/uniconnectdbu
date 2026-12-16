@@ -31,7 +31,6 @@ export default function TicketsPage() {
   const [filterStatus, setFilterStatus] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('soonest');
-  const [flippedQrIds, setFlippedQrIds] = useState(() => new Set());
   const [statusBanner, setStatusBanner] = useState('');
   const [inspectTicketId, setInspectTicketId] = useState(null);
   const [autoOpened, setAutoOpened] = useState(false);
@@ -83,14 +82,7 @@ export default function TicketsPage() {
     href: item.href || item.hrefFallback,
   }));
 
-  const toggleFlip = (tid) => {
-    setFlippedQrIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(tid)) next.delete(tid);
-      else next.add(tid);
-      return next;
-    });
-  };
+
 
   return (
     <DashboardLayout
@@ -221,50 +213,8 @@ export default function TicketsPage() {
                       <span className={`pass-status-pill ${statusPillClass}`}>{statusLabel}</span>
                     </div>
 
-                    {isFlipped ? (
-                      <div className="pass-qr-peek">
-                        <QrCodeSvg code={t.id} size={108} />
-                        <div className="pass-qr-peek-meta">
-                          <span className="kicker" style={{ fontSize: '0.7rem' }}>
-                            DOOR SCANNER PASS
-                          </span>
-                          <span className="mono text-gold-light" style={{ fontSize: '0.9375rem', fontWeight: 700 }}>
-                            {t.id}
-                          </span>
-                          <span className="text-muted" style={{ fontSize: '0.75rem' }}>
-                            {t.studentName}
-                          </span>
-                          <button
-                            type="button"
-                            className="pass-copy-chip"
-                            style={{ marginTop: '0.25rem', width: 'fit-content' }}
-                            onClick={() => {
-                              copyTextToClipboard(t.id, () => {
-                                setStatusBanner(`Copied Ticket ID ${t.id} to clipboard.`);
-                              });
-                            }}
-                          >
-                            <Icon name="Copy" size={12} />
-                            <span>Copy ID</span>
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <img className="pass-card-img" src={imgSrc} alt={t.eventTitle} referrerPolicy="no-referrer" loading="lazy" />
-                        <div className="pass-card-media-scrim" aria-hidden="true"></div>
-                      </>
-                    )}
-
-                    <button
-                      type="button"
-                      className="pass-card-flip-btn"
-                      aria-pressed={isFlipped}
-                      onClick={() => toggleFlip(t.id)}
-                    >
-                      <Icon name={isFlipped ? 'Eye' : 'QrCode'} size={13} />
-                      <span>{isFlipped ? 'Event Photo' : 'Quick QR'}</span>
-                    </button>
+                    <img className="pass-card-img" src={imgSrc} alt={t.eventTitle} referrerPolicy="no-referrer" loading="lazy" />
+                    <div className="pass-card-media-scrim" aria-hidden="true"></div>
                   </div>
 
                   <div className="pass-card-body">

@@ -7,27 +7,6 @@ import { useEventHub } from '../../context/EventHubContext.jsx';
 import BrandMark from '../common/BrandMark.jsx';
 import Icon from '../common/Icon.jsx';
 
-function shortBottomLabel(label) {
-  const map = {
-    'Event Studio': 'Studio',
-    'Create Event': 'Create',
-    'Manage Events': 'Manage',
-    'QR Scanner': 'Scanner',
-    'Home Feed': 'Home',
-    'My QR Passes': 'QR Pass',
-    'My Tickets': 'Tickets',
-    'Discover Events': 'Discover',
-    'Explore Events': 'Explore',
-    'My Profile': 'Profile',
-    'Organization Profile': 'Profile',
-    Notifications: 'Alerts',
-    'All Events': 'Events',
-  };
-  if (map[label]) return map[label];
-  const words = String(label || '').trim().split(/\s+/);
-  return words[0] === 'My' && words[1] ? words[1] : words[0] || label;
-}
-
 export default function DashboardLayout({
   portalTitle,
   portalArea,
@@ -42,7 +21,6 @@ export default function DashboardLayout({
   const navigate = useNavigate();
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const activeRailRef = useRef(null);
   const desktopClerkRef = useRef(null);
   const mobileClerkRef = useRef(null);
 
@@ -73,14 +51,6 @@ export default function DashboardLayout({
 
   const initials = getUserInitials(user.name);
   const displayEmail = user.email || `${portalArea}@dbu.edu.et`;
-
-  useEffect(() => {
-    if (activeRailRef.current && typeof activeRailRef.current.scrollIntoView === 'function') {
-      requestAnimationFrame(() => {
-        activeRailRef.current?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' });
-      });
-    }
-  }, [navItems]);
 
   useEffect(() => {
     if (clerkState.enabled && clerkState.user) {
@@ -254,58 +224,8 @@ export default function DashboardLayout({
           <main className="dash-content">
             <div className="dash-inner">{children}</div>
           </main>
-
-          <nav aria-label={`${portalTitle} mobile navigation`} className="dash-mobile-top-rail">
-            <div className="dash-mobile-top-track">
-              {navItems.map((item) => {
-                const shortLbl = shortBottomLabel(item.label);
-                const showBadge =
-                  item.badge !== undefined &&
-                  item.badge !== null &&
-                  item.badge !== '' &&
-                  Number(item.badge) > 0;
-                const cls = `dash-rail-pill ${item.active ? 'active' : ''}`;
-                const inner = (
-                  <>
-                    <Icon name={item.icon} size={18} />
-                    <span className="dash-rail-lbl">{shortLbl}</span>
-                    {showBadge ? <span className="dash-rail-badge">{String(item.badge)}</span> : null}
-                  </>
-                );
-                if (item.href) {
-                  return (
-                    <Link
-                      key={item.label}
-                      ref={item.active ? activeRailRef : undefined}
-                      to={item.href}
-                      className={cls}
-                      aria-label={item.label}
-                      aria-current={item.active ? 'page' : undefined}
-                    >
-                      {inner}
-                    </Link>
-                  );
-                }
-                return (
-                  <button
-                    key={item.section || item.label}
-                    ref={item.active ? activeRailRef : undefined}
-                    type="button"
-                    data-nav-section={item.section}
-                    className={cls}
-                    aria-label={item.label}
-                    aria-current={item.active ? 'page' : undefined}
-                    onClick={() => handleNavClick(item, false)}
-                  >
-                    {inner}
-                  </button>
-                );
-              })}
-            </div>
-          </nav>
         </div>
       </div>
     </div>
   );
 }
-
