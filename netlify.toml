@@ -1,4 +1,4 @@
 [build]
-  base = "frontend"
+  base = "presentation"
   command = "npm run build"
   publish = "dist"

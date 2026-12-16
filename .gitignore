@@ -4,7 +4,8 @@
 !.env.example
 .idea/
 *.iml
-backend/target/
+target/
+*/target/
 node_modules/
-frontend/node_modules/
-frontend/dist/
+presentation/node_modules/
+presentation/dist/

@@ -1,0 +1,122 @@
+-- UniConnect DBU — Database Schema (PostgreSQL / Neon & H2 compatible)
+
+CREATE TABLE IF NOT EXISTS campus_events (
+    id VARCHAR(255) PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    category VARCHAR(255) NOT NULL,
+    description VARCHAR(1000) NOT NULL,
+    long_description VARCHAR(4000),
+    date VARCHAR(255) NOT NULL,
+    time VARCHAR(255) NOT NULL,
+    location VARCHAR(255) NOT NULL,
+    venue_zone VARCHAR(255) NOT NULL,
+    organizer VARCHAR(255) NOT NULL,
+    organizer_email VARCHAR(255),
+    organizer_department VARCHAR(255),
+    capacity INTEGER NOT NULL DEFAULT 0,
+    registered_count INTEGER NOT NULL DEFAULT 0,
+    attended_count INTEGER NOT NULL DEFAULT 0,
+    price_etb INTEGER NOT NULL DEFAULT 0,
+    image VARCHAR(255),
+    status VARCHAR(255) NOT NULL DEFAULT 'approved',
+    created_at VARCHAR(255),
+    is_sample_data BOOLEAN NOT NULL DEFAULT FALSE,
+    target_audience VARCHAR(255) DEFAULT 'All DBU Students',
+    required_resources VARCHAR(255),
+    registration_deadline VARCHAR(255),
+    certificate_available BOOLEAN NOT NULL DEFAULT TRUE,
+    review_note VARCHAR(255),
+    vendor_subtype VARCHAR(255) DEFAULT 'club',
+    approval_method VARCHAR(255) DEFAULT 'upload_document',
+    evidence_file_name VARCHAR(255),
+    evidence_file_url VARCHAR(1000),
+    approval_message VARCHAR(1000)
+);
+
+CREATE TABLE IF NOT EXISTS event_highlights (
+    event_id VARCHAR(255) NOT NULL,
+    highlight VARCHAR(255),
+    CONSTRAINT fk_event_highlights_event
+        FOREIGN KEY (event_id) REFERENCES campus_events (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS tickets (
+    id VARCHAR(255) PRIMARY KEY,
+    event_id VARCHAR(255) NOT NULL,
+    event_title VARCHAR(255),
+    event_category VARCHAR(255),
+    event_date VARCHAR(255),
+    event_time VARCHAR(255),
+    venue VARCHAR(255),
+    student_id VARCHAR(255),
+    student_name VARCHAR(255),
+    student_email VARCHAR(255) NOT NULL,
+    student_department VARCHAR(255),
+    issued_at VARCHAR(255),
+    checked_in_at VARCHAR(255),
+    status VARCHAR(255) NOT NULL DEFAULT 'valid'
+);
+
+CREATE TABLE IF NOT EXISTS certificates (
+    id VARCHAR(255) PRIMARY KEY,
+    certificate_code VARCHAR(255) NOT NULL UNIQUE,
+    title VARCHAR(255),
+    event_id VARCHAR(255),
+    event_name VARCHAR(255),
+    event_description VARCHAR(1500),
+    event_date VARCHAR(255),
+    completion_date VARCHAR(255),
+    recipient_name VARCHAR(255),
+    recipient_email VARCHAR(255),
+    recipient_university_id VARCHAR(255),
+    recipient_department VARCHAR(255),
+    ticket_id VARCHAR(255),
+    organizer_name VARCHAR(255),
+    signatory_name VARCHAR(255),
+    signatory_title VARCHAR(255),
+    template_id VARCHAR(255) DEFAULT 'classic-crest',
+    logo_url TEXT,
+    signature_url TEXT,
+    included_fields VARCHAR(500) DEFAULT 'fullName,universityId,department',
+    issue_date VARCHAR(255),
+    issuer VARCHAR(255),
+    verification_status VARCHAR(255) DEFAULT 'verified',
+    hours_completed INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS governance_logs (
+    id VARCHAR(255) PRIMARY KEY,
+    action VARCHAR(500) NOT NULL,
+    actor VARCHAR(255),
+    timestamp VARCHAR(255)
+);
+
+CREATE TABLE IF NOT EXISTS organizer_applications (
+    id VARCHAR(255) PRIMARY KEY,
+    applicant_name VARCHAR(255),
+    applicant_email VARCHAR(255),
+    organization_name VARCHAR(255),
+    college VARCHAR(255),
+    submitted_at VARCHAR(255),
+    status VARCHAR(255) NOT NULL DEFAULT 'pending'
+);
+
+CREATE TABLE IF NOT EXISTS user_accounts (
+    id VARCHAR(255) PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    role VARCHAR(255) NOT NULL DEFAULT 'student',
+    account_group VARCHAR(255) DEFAULT 'user',
+    department VARCHAR(255) DEFAULT 'Computer Science',
+    student_id_number VARCHAR(255),
+    avatar_url VARCHAR(255),
+    auth_provider VARCHAR(255) DEFAULT 'clerk',
+    password_hash VARCHAR(255),
+    created_at VARCHAR(255),
+    last_login_at VARCHAR(255)
+);
+
+CREATE INDEX IF NOT EXISTS idx_tickets_event_email ON tickets (event_id, student_email);
+CREATE INDEX IF NOT EXISTS idx_user_accounts_email ON user_accounts (email);
+CREATE INDEX IF NOT EXISTS idx_certificates_event_recipient ON certificates (event_id, recipient_name);
+

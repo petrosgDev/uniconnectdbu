@@ -1,2 +1,1 @@
-web: java -Dserver.port=$PORT -jar backend/target/eventhub-backend-1.0.0.jar
-
+web: java -Dserver.port=$PORT -jar application/target/uniconnect-application-1.0.0.jar

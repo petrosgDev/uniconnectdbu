@@ -3,12 +3,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 
-const EventHubData = require("./frontend/src/data/eventHubData.js").default;
+const EventHubData = require("./presentation/src/data/eventHubData.js").default;
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = "0.0.0.0";
-const FRONTEND_DIST_DIR = path.resolve(__dirname, "frontend", "dist");
-const FRONTEND_PUBLIC_DIR = path.resolve(__dirname, "frontend", "public");
+const FRONTEND_DIST_DIR = path.resolve(__dirname, "presentation", "dist");
+const FRONTEND_PUBLIC_DIR = path.resolve(__dirname, "presentation", "public");
 const MAX_JSON_BYTES = 2 * 1024 * 1024;
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
@@ -589,16 +589,31 @@ async function handleApiRequest(req, res, parsedUrl) {
           String(c.recipientName || "").toLowerCase() === String(ticket.studentName || "").toLowerCase()
       );
       if (!hasCert) {
+        const userMatch = store.users.find(
+          (u) => String(u.email || "").toLowerCase() === String(ticket.studentEmail || "").toLowerCase()
+        );
+        const evtMatch = store.events.find((e) => e.id === ticket.eventId);
         store.certificates.unshift({
           id: `cert-${Date.now()}`,
           certificateCode: `CERT-${ticket.id}`,
           title: "Certificate of Campus Participation",
           eventId: ticket.eventId,
           eventName: ticket.eventTitle,
-          recipientName: ticket.studentName,
-          recipientDepartment: `${ticket.studentDepartment}, DBU`,
+          eventDescription: evtMatch ? evtMatch.description : "",
+          eventDate: ticket.eventDate,
+          completionDate: ticket.eventDate,
+          recipientName: (userMatch && userMatch.name) || ticket.studentName,
+          recipientEmail: (userMatch && userMatch.email) || ticket.studentEmail,
+          recipientUniversityId: (userMatch && userMatch.studentIdNumber) || ticket.studentId || "DBU",
+          recipientDepartment: `${(userMatch && userMatch.department) || ticket.studentDepartment || "DBU"}, DBU`,
+          ticketId: ticket.id,
+          organizerName: evtMatch ? evtMatch.organizer : "Debre Birhan University",
+          signatoryName: "Office of Student Affairs",
+          signatoryTitle: "Debre Birhan University",
+          templateId: "classic-crest",
+          includedFields: "fullName,universityId,department",
           issueDate: new Date().toISOString().slice(0, 10),
-          issuer: "EventHub DBU · Verified Attendance",
+          issuer: "UniConnect DBU · Verified Attendance",
           verificationStatus: "verified",
           hoursCompleted: 4,
         });
@@ -635,6 +650,194 @@ async function handleApiRequest(req, res, parsedUrl) {
 
     if (method === "GET" && pathname === "/api/certificates") {
       sendJson(res, 200, store.certificates);
+      return true;
+    }
+
+    const eligibleMatch = /^\/api\/events\/([^/]+)\/eligible-participants$/.exec(pathname);
+    if (method === "GET" && eligibleMatch) {
+      const eventId = decodeURIComponent(eligibleMatch[1]);
+      const evt = store.events.find((e) => e.id === eventId);
+      if (!evt) {
+        sendJson(res, 404, { ok: false, message: "Event not found." });
+        return true;
+      }
+      const eventTickets = store.tickets.filter((t) => t.eventId === eventId);
+      const totalRegisteredCount = eventTickets.filter((t) => t.status !== "cancelled").length;
+      const participants = [];
+      let alreadyIssuedCount = 0;
+
+      eventTickets
+        .filter((t) => t.status === "checked_in")
+        .forEach((t) => {
+          const user = store.users.find(
+            (u) => String(u.email || "").toLowerCase() === String(t.studentEmail || "").toLowerCase()
+          );
+          const fullName = (user && user.name) || t.studentName || "Verified Student";
+          const rawTicketStudentId = t.studentId && !String(t.studentId).startsWith("usr-") ? t.studentId : "";
+          const fallbackUniId = `DBU/${String(t.id || "").replace(/[^0-9]/g, "").slice(-4) || "1001"}/16`;
+          const universityId = (user && user.studentIdNumber) || rawTicketStudentId || fallbackUniId;
+          const email = (user && user.email) || t.studentEmail || "";
+          const department = (user && user.department) || t.studentDepartment || "Debre Birhan University";
+          const alreadyIssued = store.certificates.some(
+            (c) =>
+              c.eventId === eventId &&
+              ((email && String(c.recipientEmail || "").toLowerCase() === email.toLowerCase()) ||
+                String(c.recipientName || "").toLowerCase() === fullName.toLowerCase())
+          );
+          if (alreadyIssued) alreadyIssuedCount += 1;
+          participants.push({
+            ticketId: t.id,
+            fullName,
+            universityId,
+            email,
+            department,
+            registrationDate: t.issuedAt || "",
+            attendanceStatus: t.status,
+            checkedInAt: t.checkedInAt || "",
+            alreadyIssued,
+          });
+        });
+
+      sendJson(res, 200, {
+        ok: true,
+        eventId: evt.id,
+        eventTitle: evt.title,
+        totalRegisteredCount,
+        eligibleCount: participants.length,
+        alreadyIssuedCount,
+        pendingIssueCount: Math.max(0, participants.length - alreadyIssuedCount),
+        participants,
+      });
+      return true;
+    }
+
+    if (method === "POST" && pathname === "/api/certificates/generate") {
+      const body = await readJsonBody(req);
+      const eventId = String(body.eventId || "").trim();
+      const evt = store.events.find((e) => e.id === eventId);
+      if (!evt) {
+        sendJson(res, 400, { ok: false, message: "Selected event could not be found." });
+        return true;
+      }
+      if (evt.status !== "approved" && evt.status !== "completed") {
+        sendJson(res, 400, { ok: false, message: "Certificates can only be generated for approved or completed events." });
+        return true;
+      }
+      const eligibleTickets = store.tickets.filter((t) => t.eventId === eventId && t.status === "checked_in");
+      if (!eligibleTickets.length) {
+        sendJson(res, 400, {
+          ok: false,
+          message: "No eligible participants found. Only participants with verified QR attendance (checked_in) can receive certificates.",
+        });
+        return true;
+      }
+
+      const certTitle = String(body.certificateTitle || "").trim() || "Certificate of Completion";
+      const eventName = String(body.eventName || "").trim() || evt.title;
+      const eventDescription = String(body.eventDescription || "").trim() || evt.description || "";
+      const eventDate = String(body.eventDate || "").trim() || evt.date || "";
+      const completionDate = String(body.completionDate || "").trim() || eventDate;
+      const organizerName = String(body.organizerName || "").trim() || evt.organizer;
+      const signatoryName = String(body.signatoryName || "").trim() || organizerName;
+      const signatoryTitle = String(body.signatoryTitle || "").trim() || "Authorized Event Signatory";
+      const templateId = String(body.templateId || "").trim() || "classic-crest";
+      const logoUrl = String(body.logoUrl || "").trim();
+      const signatureUrl = String(body.signatureUrl || "").trim();
+      const hoursCompleted = Math.max(1, Number(body.hoursCompleted || 4));
+      const fieldsArr = Array.isArray(body.includedFields)
+        ? body.includedFields
+        : String(body.includedFields || "fullName,universityId,department")
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean);
+      if (!fieldsArr.includes("fullName")) fieldsArr.unshift("fullName");
+      const includedFields = Array.from(new Set(fieldsArr)).join(",");
+      const issueDate = new Date().toISOString().slice(0, 10);
+
+      const created = [];
+      let skippedCount = 0;
+
+      eligibleTickets.forEach((t, idx) => {
+        const user = store.users.find(
+          (u) => String(u.email || "").toLowerCase() === String(t.studentEmail || "").toLowerCase()
+        );
+        const fullName = (user && user.name) || t.studentName || "Verified Student";
+        const rawTicketStudentId = t.studentId && !String(t.studentId).startsWith("usr-") ? t.studentId : "";
+        const fallbackUniId = `DBU/${String(t.id || "").replace(/[^0-9]/g, "").slice(-4) || "1001"}/16`;
+        const universityId = (user && user.studentIdNumber) || rawTicketStudentId || fallbackUniId;
+        const email = (user && user.email) || t.studentEmail || "";
+        const department = (user && user.department) || t.studentDepartment || "Debre Birhan University";
+
+        const exists = store.certificates.some(
+          (c) =>
+            c.eventId === eventId &&
+            ((email && String(c.recipientEmail || "").toLowerCase() === email.toLowerCase()) ||
+              String(c.recipientName || "").toLowerCase() === fullName.toLowerCase())
+        );
+        if (exists) {
+          skippedCount += 1;
+          return;
+        }
+        const suffix = String((Math.abs(crypto.createHash("md5").update(`${eventId}:${email}:${t.id}:${idx}`).digest().readInt32BE(0)) % 90000) + 10000);
+        const cert = {
+          id: `cert-${Date.now()}-${idx}`,
+          certificateCode: `CERT-DBU-2026-${suffix}`,
+          title: certTitle,
+          eventId: evt.id,
+          eventName,
+          eventDescription,
+          eventDate,
+          completionDate,
+          recipientName: fullName,
+          recipientEmail: email,
+          recipientUniversityId: universityId,
+          recipientDepartment: department,
+          ticketId: t.id,
+          organizerName,
+          signatoryName,
+          signatoryTitle,
+          templateId,
+          logoUrl,
+          signatureUrl,
+          includedFields,
+          issueDate,
+          issuer: `${organizerName} · Debre Birhan University`,
+          verificationStatus: "verified",
+          hoursCompleted,
+        };
+        store.certificates.unshift(cert);
+        created.push(cert);
+      });
+
+      recordLog(`Generated ${created.length} certificates for "${eventName}" (${templateId})`, organizerName);
+      sendJson(res, 201, {
+        ok: true,
+        generatedCount: created.length,
+        skippedCount,
+        eligibleCount: eligibleTickets.length,
+        certificates: created,
+        message: created.length
+          ? `Generated ${created.length} personalized certificates for verified attendees.`
+          : `All ${eligibleTickets.length} eligible participants already have certificates for this event.`,
+      });
+      return true;
+    }
+
+    const verifyCertMatch = /^\/api\/certificates\/verify\/([^/]+)$/.exec(pathname);
+    if (method === "GET" && verifyCertMatch) {
+      const code = decodeURIComponent(verifyCertMatch[1]).trim().toUpperCase();
+      const cert = store.certificates.find(
+        (c) => String(c.certificateCode || "").toUpperCase() === code
+      );
+      if (!cert) {
+        sendJson(res, 404, { ok: false, valid: false, message: `Certificate code "${code}" not found.` });
+        return true;
+      }
+      sendJson(res, 200, {
+        ok: true,
+        valid: cert.verificationStatus === "verified",
+        certificate: cert,
+      });
       return true;
     }
 
