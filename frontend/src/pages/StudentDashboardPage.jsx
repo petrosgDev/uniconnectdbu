@@ -316,6 +316,74 @@ export default function StudentDashboardPage() {
     );
   };
 
+  const renderOrgCard = (v, isFollowed) => (
+    <article key={v.slug} className="following-org-card" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', background: 'var(--card)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', border: 'none' }}>
+      <div className="following-org-top" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem' }}>
+        <Link to={ROUTES.vendorProfile(v.slug)} className="following-org-identity" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', textDecoration: 'none', minWidth: 0, flex: 1 }}>
+          <img
+            src={normalizeImagePath(v.avatar)}
+            alt={v.organizationName}
+            className="following-org-avatar"
+            style={{ width: '3rem', height: '3rem', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+            referrerPolicy="no-referrer"
+          />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+              <h3 className="following-org-name" style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--ink)' }}>{v.organizationName}</h3>
+              {v.verificationStatus === 'verified' ? (
+                <Icon name="CheckCircle2" size={14} className="vendor-verified-ico" />
+              ) : null}
+            </div>
+            <p className="following-org-meta" style={{ fontSize: '0.8125rem', color: 'var(--muted)' }}>
+              {v.handle} · {v.campus || 'Main Campus'}
+            </p>
+          </div>
+        </Link>
+        <button
+          type="button"
+          className={`btn ${isFollowed ? 'btn-outline' : 'btn-gold'} btn-xs`}
+          onClick={() => {
+            toggleFollowVendor(v.slug);
+            setStatusTone('success');
+            setSavedMsg(isFollowed ? `Unfollowed ${v.organizationName}.` : `Now following ${v.organizationName}.`);
+          }}
+          style={{ borderRadius: '9999px', fontWeight: 600, padding: '0.3rem 0.8rem' }}
+        >
+          <Icon name={isFollowed ? 'Check' : 'UserPlus'} size={13} />
+          <span>{isFollowed ? 'Following' : 'Follow'}</span>
+        </button>
+      </div>
+
+      {v.tagline || v.description ? (
+        <p className="following-org-bio" style={{ fontSize: '0.9rem', color: 'var(--ink-soft)', lineHeight: 1.5, margin: 0 }}>
+          {v.tagline || v.description}
+        </p>
+      ) : null}
+
+      <div className="following-org-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '0.25rem' }}>
+        <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
+          <strong>{v.followersDisplay}</strong> followers · <strong>{v.postsCount}</strong> events
+        </span>
+        <Link to={ROUTES.vendorProfile(v.slug)} className="inline-gold-link" style={{ fontSize: '0.8125rem' }}>
+          <span>View Profile</span>
+          <Icon name="ArrowRight" size={13} />
+        </Link>
+      </div>
+
+      {v.coverImage ? (
+        <div style={{ margin: '0.25rem -1.25rem -1.25rem -1.25rem', overflow: 'hidden', borderBottomLeftRadius: 'var(--radius-lg)', borderBottomRightRadius: 'var(--radius-lg)' }}>
+          <img
+            src={normalizeImagePath(v.coverImage)}
+            alt={v.organizationName}
+            style={{ width: '100%', height: '14rem', objectFit: 'cover', display: 'block' }}
+            referrerPolicy="no-referrer"
+            loading="lazy"
+          />
+        </div>
+      ) : null}
+    </article>
+  );
+
   const kpiBlock = (
     <div className="grid-kpi">
       <KpiCard iconName="Ticket" label="Registered Events" value={metrics.student.totalRegistered} caption="Active campus passes" />
@@ -668,8 +736,6 @@ export default function StudentDashboardPage() {
     }
 
     if (section === 'posts') {
-      const suggestedVendors = allVendorProfiles.filter((v) => !v.isFollowed);
-
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
           <div className="section-header-row">
@@ -683,12 +749,9 @@ export default function StudentDashboardPage() {
               </p>
             </div>
             <Link to={ROUTES.organizers} className="btn btn-gold btn-sm">
-              <Icon name="Users" size={15} />
-              <span>Browse All Organizers</span>
+              Discover Organizers
             </Link>
           </div>
-
-          {subTabsBlock}
 
           {savedMsg ? (
             <div role="status" className={`status-box ${statusTone}`} style={{ marginTop: 0 }}>
@@ -696,84 +759,7 @@ export default function StudentDashboardPage() {
             </div>
           ) : null}
 
-          <section className="card-surface">
-            <div className="following-section-head">
-              <div>
-                <h2 style={{ fontSize: '1.125rem', fontWeight: 600 }}>
-                  Followed Organizers ({followedVendors.length})
-                </h2>
-                <p className="text-muted" style={{ fontSize: '0.875rem', marginTop: '0.15rem' }}>
-                  Manage the clubs and departments appearing in your campus feed.
-                </p>
-              </div>
-            </div>
-
-            {followedVendors.length ? (
-              <div className="following-org-grid" style={{ marginTop: '1rem' }}>
-                {followedVendors.map((v) => (
-                  <article key={v.slug} className="following-org-card">
-                    <div className="following-org-top">
-                      <Link to={ROUTES.vendorProfile(v.slug)} className="following-org-identity">
-                        <img
-                          src={normalizeImagePath(v.avatar)}
-                          alt={v.organizationName}
-                          className="following-org-avatar"
-                          referrerPolicy="no-referrer"
-                        />
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                            <h3 className="following-org-name">{v.organizationName}</h3>
-                            {v.verificationStatus === 'verified' ? (
-                              <Icon name="CheckCircle2" size={14} className="vendor-verified-ico" />
-                            ) : null}
-                          </div>
-                          <p className="following-org-meta">
-                            {v.handle} · {v.campus}
-                          </p>
-                        </div>
-                      </Link>
-                      <button
-                        type="button"
-                        className="btn btn-outline btn-xs"
-                        onClick={() => {
-                          toggleFollowVendor(v.slug);
-                          setStatusTone('success');
-                          setSavedMsg(`Unfollowed ${v.organizationName}.`);
-                        }}
-                      >
-                        <Icon name="Check" size={13} />
-                        <span>Following</span>
-                      </button>
-                    </div>
-
-                    {v.tagline || v.description ? (
-                      <p className="following-org-bio">{v.tagline || v.description}</p>
-                    ) : null}
-
-                    <div className="following-org-footer">
-                      <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
-                        <strong>{v.followersDisplay}</strong> followers · <strong>{v.postsCount}</strong> events ·{' '}
-                        <strong>{v.socialPostsCount || 0}</strong> posts
-                      </span>
-                      <Link to={ROUTES.vendorProfile(v.slug)} className="inline-gold-link" style={{ fontSize: '0.8125rem' }}>
-                        <span>View Profile</span>
-                        <Icon name="ArrowRight" size={13} />
-                      </Link>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="empty-showcase-box" style={{ marginTop: '1rem' }}>
-                <p className="font-display empty-showcase-title">You are not following any organizers yet</p>
-                <p className="text-muted empty-showcase-desc">
-                  Follow a DBU club or department below to see their posts and event announcements here.
-                </p>
-              </div>
-            )}
-          </section>
-
-          <section style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <section className="card-surface" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             <div className="section-header-row">
               <div>
                 <h2 style={{ fontSize: '1.125rem', fontWeight: 600 }}>
@@ -786,7 +772,7 @@ export default function StudentDashboardPage() {
             </div>
 
             {followedPosts.length ? (
-              <div className="vendor-feed-list">
+              <div className="vendor-feed-list" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                 {followedPosts.map((post) => (
                   <SocialPostCard
                     key={post.id}
@@ -797,79 +783,13 @@ export default function StudentDashboardPage() {
                 ))}
               </div>
             ) : (
-              <div className="card-surface" style={{ padding: '1.75rem', textAlign: 'center' }}>
+              <div style={{ padding: '2rem', textAlign: 'center' }}>
                 <p className="text-muted" style={{ fontSize: '0.9375rem' }}>
                   Follow at least one organizer with posts to read and comment on their latest updates here.
                 </p>
               </div>
             )}
           </section>
-
-          {suggestedVendors.length ? (
-            <section className="card-surface">
-              <div className="following-section-head">
-                <div>
-                  <h2 style={{ fontSize: '1.125rem', fontWeight: 600 }}>
-                    Discover Campus Organizers ({suggestedVendors.length})
-                  </h2>
-                  <p className="text-muted" style={{ fontSize: '0.875rem', marginTop: '0.15rem' }}>
-                    Verified clubs and academic hosts across Debre Birhan University.
-                  </p>
-                </div>
-              </div>
-              <div className="following-org-grid" style={{ marginTop: '1rem' }}>
-                {suggestedVendors.map((v) => (
-                  <article key={v.slug} className="following-org-card">
-                    <div className="following-org-top">
-                      <Link to={ROUTES.vendorProfile(v.slug)} className="following-org-identity">
-                        <img
-                          src={normalizeImagePath(v.avatar)}
-                          alt={v.organizationName}
-                          className="following-org-avatar"
-                          referrerPolicy="no-referrer"
-                        />
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                            <h3 className="following-org-name">{v.organizationName}</h3>
-                            {v.verificationStatus === 'verified' ? (
-                              <Icon name="CheckCircle2" size={14} className="vendor-verified-ico" />
-                            ) : null}
-                          </div>
-                          <p className="following-org-meta">
-                            {v.handle} · {v.campus}
-                          </p>
-                        </div>
-                      </Link>
-                      <button
-                        type="button"
-                        className="btn btn-gold btn-xs"
-                        onClick={() => {
-                          toggleFollowVendor(v.slug);
-                          setStatusTone('success');
-                          setSavedMsg(`Now following ${v.organizationName}.`);
-                        }}
-                      >
-                        <Icon name="UserPlus" size={13} />
-                        <span>Follow</span>
-                      </button>
-                    </div>
-                    {v.tagline || v.description ? (
-                      <p className="following-org-bio">{v.tagline || v.description}</p>
-                    ) : null}
-                    <div className="following-org-footer">
-                      <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
-                        <strong>{v.followersDisplay}</strong> followers · <strong>{v.postsCount}</strong> events
-                      </span>
-                      <Link to={ROUTES.vendorProfile(v.slug)} className="inline-gold-link" style={{ fontSize: '0.8125rem' }}>
-                        <span>View Profile</span>
-                        <Icon name="ArrowRight" size={13} />
-                      </Link>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </section>
-          ) : null}
         </div>
       );
     }

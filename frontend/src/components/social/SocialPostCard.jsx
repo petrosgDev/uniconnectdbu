@@ -270,13 +270,14 @@ export default function SocialPostCard({
           )}
 
           {isAuthenticated && currentUser ? (
-            <form className="social-comment-form" onSubmit={handleCommentSubmit} style={{ marginTop: '0.75rem' }}>
-              <span className="social-comment-avatar social-comment-avatar--self" aria-hidden="true">
+            <form className="social-comment-form" onSubmit={handleCommentSubmit} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.75rem' }}>
+              <span className="social-comment-avatar social-comment-avatar--self" aria-hidden="true" style={{ flexShrink: 0 }}>
                 {getUserInitials(currentUser.name)}
               </span>
               <input
                 type="text"
                 className="input social-comment-input"
+                style={{ flex: 1 }}
                 value={commentText}
                 onChange={(e) => {
                   setCommentText(e.target.value);
@@ -286,10 +287,12 @@ export default function SocialPostCard({
                 aria-label="Write a comment on this post"
                 maxLength={500}
               />
-              <button type="submit" className="btn btn-gold btn-xs social-comment-submit">
-                <Icon name="Send" size={13} />
-                <span>Post</span>
-              </button>
+              {commentText.trim() ? (
+                <button type="submit" className="btn btn-gold btn-xs social-comment-submit" style={{ flexShrink: 0 }}>
+                  <Icon name="Send" size={13} />
+                  <span>Post</span>
+                </button>
+              ) : null}
             </form>
           ) : (
             <div className="social-comment-signin-row">
