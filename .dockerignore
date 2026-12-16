@@ -1,0 +1,8 @@
+.git
+.env
+.env.*
+!.env.example
+backend/target
+*.log
+.DS_Store
+

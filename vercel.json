@@ -1,0 +1,12 @@
+{
+  "framework": "vite",
+  "installCommand": "npm --prefix frontend install",
+  "buildCommand": "printf 'window.EVENTHUB_API_BASE = \"%s\";\\n' \"${BACKEND_API_URL:-https://eventhubdbu.onrender.com/api}\" > frontend/public/env.js && npm --prefix frontend run build",
+  "outputDirectory": "frontend/dist",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
