@@ -4337,6 +4337,27 @@ img {
   color: var(--muted);
 }
 
+.kpi-label-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.kpi-label-link:hover {
+  color: var(--gold-ink);
+  text-decoration: underline;
+}
+
+.kpi-label-link:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
 .kpi-value {
   font-family: var(--font-display);
   font-size: 1.75rem;

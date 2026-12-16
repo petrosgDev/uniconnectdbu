@@ -275,7 +275,11 @@ export default function OrganizerDashboardPage() {
       />
       <KpiCard
         iconName="Users"
-        label="Followers"
+        label={(
+          <button type="button" className="kpi-label-link" onClick={() => goToSection('followers')}>
+            Followers
+          </button>
+        )}
         value={profile.followersDisplay ?? myFollowers.length}
         caption={`${myFollowers.length} student followers`}
       />
@@ -1988,47 +1992,17 @@ export default function OrganizerDashboardPage() {
               <p className="font-display tabular text-gold" style={{ fontSize: '2.25rem', fontWeight: 700, lineHeight: 1.1 }}>
                 {myFollowers.length}
               </p>
-              <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--ink)', marginTop: '0.25rem' }}>Followers</p>
+              <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--ink)', marginTop: '0.25rem' }}>
+                <button type="button" className="kpi-label-link" onClick={() => goToSection('followers')}>
+                  Followers
+                </button>
+              </p>
             </div>
             <div style={{ padding: '1.25rem', background: 'var(--surface)', borderRadius: 'var(--radius-md)', border: '1px solid var(--hairline)', textAlign: 'center' }}>
               <p className="font-display tabular text-gold" style={{ fontSize: '2.25rem', fontWeight: 700, lineHeight: 1.1 }}>
                 {totalLikes}
               </p>
               <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--ink)', marginTop: '0.25rem' }}>Total Likes</p>
-            </div>
-          </div>
-          <div className="grid-2" style={{ gap: '1rem', marginTop: '0.25rem' }}>
-            <div style={{ padding: '1rem', background: 'var(--surface)', borderRadius: 'var(--radius-md)', border: '1px solid var(--hairline)' }}>
-              <p style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.5rem' }}>Follower List</p>
-              {myFollowers.length ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '10rem', overflowY: 'auto' }}>
-                  {myFollowers.map((f) => (
-                    <div key={f.id || f.studentEmail} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8125rem' }}>
-                      <span style={{ fontWeight: 500 }}>{f.studentName}</span>
-                      <span className="text-muted">{f.studentDepartment || 'DBU Student'}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-muted" style={{ fontSize: '0.8125rem' }}>No student followers yet.</p>
-              )}
-            </div>
-            <div style={{ padding: '1rem', background: 'var(--surface)', borderRadius: 'var(--radius-md)', border: '1px solid var(--hairline)' }}>
-              <p style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.5rem' }}>Post Likes Breakdown</p>
-              {mySocialPosts.length ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '10rem', overflowY: 'auto' }}>
-                  {mySocialPosts.map((p) => (
-                    <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8125rem' }}>
-                      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '14rem' }}>
-                        {p.content || p.tag}
-                      </span>
-                      <span className="mono text-gold">❤️ {p.likesCount || p.likesDisplay || 553}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-muted" style={{ fontSize: '0.8125rem' }}>No social posts published yet.</p>
-              )}
             </div>
           </div>
         </div>
