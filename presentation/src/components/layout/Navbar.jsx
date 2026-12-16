@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import EventHubData from '../../data/eventHubData.js';
+import { UNIVERSITY_ORGANIZATION_GROUPS } from '../../data/universityOrganizations.js';
 import { ROUTES } from '../../config/routes.js';
 import { getUserInitials } from '../../services/apiClient.js';
 import { mountUserButton } from '../../services/clerkAuth.js';
@@ -18,7 +19,8 @@ export default function Navbar({ activeKey = '' }) {
   const [searchQuery, setSearchQuery] = useState(urlParams.get('search') || urlParams.get('q') || '');
   const [selectedCampus, setSelectedCampus] = useState(urlParams.get('campus') || urlParams.get('location') || 'All');
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [mobilePostsOpen, setMobilePostsOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState('');
   const [searchBarOpen, setSearchBarOpen] = useState(false);
 
   const closeTimerRef = useRef(null);
@@ -30,7 +32,8 @@ export default function Navbar({ activeKey = '' }) {
     setSearchQuery(p.get('search') || p.get('q') || '');
     setSelectedCampus(p.get('campus') || p.get('location') || 'All');
     setMobileOpen(false);
-    setDropdownOpen(false);
+    setMobilePostsOpen(false);
+    setOpenDropdown('');
   }, [location.pathname, location.search]);
 
   useEffect(() => {
@@ -102,18 +105,18 @@ export default function Navbar({ activeKey = '' }) {
     navigate(qStr ? `${targetPath}?${qStr}` : targetPath);
   };
 
-  const openDropdown = () => {
+  const showDropdown = (dropdown) => {
     if (closeTimerRef.current) {
       clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
-    setDropdownOpen(true);
+    setOpenDropdown(dropdown);
   };
 
   const scheduleCloseDropdown = () => {
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     closeTimerRef.current = setTimeout(() => {
-      setDropdownOpen(false);
+      setOpenDropdown('');
     }, 120);
   };
 
@@ -186,11 +189,11 @@ export default function Navbar({ activeKey = '' }) {
         <div className="navbar-org-inner unicef-nav-inner">
           <nav aria-label="Main organizational navigation" className="unicef-nav-links">
             <div
-              className={`nav-dropdown-wrap nav-find-wrap ${dropdownOpen ? 'is-open' : ''}`}
+              className={`nav-dropdown-wrap nav-find-wrap ${openDropdown === 'events' ? 'is-open' : ''}`}
               id="nav-find-wrap"
-              onMouseEnter={openDropdown}
+              onMouseEnter={() => showDropdown('events')}
               onMouseLeave={scheduleCloseDropdown}
-              onFocus={openDropdown}
+              onFocus={() => showDropdown('events')}
               onBlur={(e) => {
                 if (!e.currentTarget.contains(e.relatedTarget)) scheduleCloseDropdown();
               }}
@@ -200,7 +203,7 @@ export default function Navbar({ activeKey = '' }) {
                 id="nav-find-trigger"
                 className={`unicef-nav-link nav-find-trigger ${activeKey === 'events' || activeKey === 'categories' ? 'active' : ''}`}
                 aria-haspopup="true"
-                aria-expanded={dropdownOpen}
+                aria-expanded={openDropdown === 'events'}
               >
                 <span>Find Events</span>
                 <span className="nav-org-chev" aria-hidden="true">
@@ -214,7 +217,7 @@ export default function Navbar({ activeKey = '' }) {
                       key={cat.id}
                       to={`${ROUTES.events}?category=${encodeURIComponent(cat.name)}`}
                       className="nav-cat-item"
-                      onClick={() => setDropdownOpen(false)}
+                      onClick={() => setOpenDropdown('')}
                     >
                       <span className="nav-cat-ico" aria-hidden="true">
                         <Icon name={cat.icon || 'Compass'} size={16} />
@@ -226,12 +229,65 @@ export default function Navbar({ activeKey = '' }) {
               </div>
             </div>
 
+            <div
+              className={`nav-dropdown-wrap nav-posts-wrap ${openDropdown === 'posts' ? 'is-open' : ''}`}
+              id="nav-posts-wrap"
+              onMouseEnter={() => showDropdown('posts')}
+              onMouseLeave={scheduleCloseDropdown}
+              onFocus={() => showDropdown('posts')}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) scheduleCloseDropdown();
+              }}
+            >
+              <Link
+                to={ROUTES.posts}
+                id="nav-posts-trigger"
+                className={`unicef-nav-link nav-posts-trigger ${activeKey === 'posts' ? 'active' : ''}`}
+                aria-haspopup="true"
+                aria-expanded={openDropdown === 'posts'}
+              >
+                <span>Posts</span>
+                <span className="nav-org-chev" aria-hidden="true">
+                  <Icon name="ChevronDown" size={14} />
+                </span>
+              </Link>
+              <div
+                className="nav-posts-dropdown"
+                id="nav-posts-dropdown"
+                role="region"
+                aria-label="Posts by organization"
+              >
+                <div className="nav-posts-dropdown-scroll">
+                  <div className="nav-organizations-groups">
+                    <Link
+                      to={ROUTES.posts}
+                      className="nav-organizations-item nav-posts-all-item"
+                      onClick={() => setOpenDropdown('')}
+                    >
+                      All Posts
+                    </Link>
+                    {UNIVERSITY_ORGANIZATION_GROUPS.map((group) => (
+                      <section key={group.id} className="nav-organizations-group" aria-label={group.name}>
+                        <h2 className="nav-organizations-heading">{group.name}</h2>
+                        {group.organizations.map((organization) => (
+                          <Link
+                            key={organization.id}
+                            to={ROUTES.vendorProfile(organization.name)}
+                            className="nav-organizations-item"
+                            onClick={() => setOpenDropdown('')}
+                          >
+                            <span className="nav-organizations-label">{organization.name}</span>
+                          </Link>
+                        ))}
+                      </section>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <Link to={ticketsHref} className={`unicef-nav-link ${activeKey === 'tickets' ? 'active' : ''}`}>
               Find my tickets
-            </Link>
-
-            <Link to={ROUTES.posts} className={`unicef-nav-link ${activeKey === 'posts' ? 'active' : ''}`}>
-              Posts
             </Link>
 
             <Link to={`${ROUTES.home}#why-eventhub`} className={`unicef-nav-link ${activeKey === 'about' ? 'active' : ''}`}>
@@ -383,6 +439,47 @@ export default function Navbar({ activeKey = '' }) {
           <Link to={ROUTES.events} className="mobile-drawer-link">
             Find Events
           </Link>
+          <button
+            type="button"
+            className="mobile-drawer-link mobile-organization-toggle"
+            aria-expanded={mobilePostsOpen}
+            onClick={() => setMobilePostsOpen((open) => !open)}
+          >
+            <span>Posts</span>
+            <Icon name="ChevronDown" size={15} />
+          </button>
+          {mobilePostsOpen ? (
+            <div className="mobile-organization-groups">
+              <Link
+                to={ROUTES.posts}
+                className="mobile-organization-item mobile-posts-all-item"
+                onClick={() => {
+                  setMobilePostsOpen(false);
+                  setMobileOpen(false);
+                }}
+              >
+                All Posts
+              </Link>
+              {UNIVERSITY_ORGANIZATION_GROUPS.map((group) => (
+                <section key={group.id} className="mobile-organization-group" aria-label={group.name}>
+                  <h2>{group.name}</h2>
+                  {group.organizations.map((organization) => (
+                    <Link
+                      key={organization.id}
+                      to={ROUTES.vendorProfile(organization.name)}
+                      className="mobile-organization-item"
+                      onClick={() => {
+                        setMobilePostsOpen(false);
+                        setMobileOpen(false);
+                      }}
+                    >
+                      {organization.name}
+                    </Link>
+                  ))}
+                </section>
+              ))}
+            </div>
+          ) : null}
           <Link to="/organizers" className="mobile-drawer-link">
             Organizers
           </Link>
@@ -391,9 +488,6 @@ export default function Navbar({ activeKey = '' }) {
           </Link>
           <Link to={ticketsHref} className="mobile-drawer-link">
             Find my tickets
-          </Link>
-          <Link to={ROUTES.posts} className="mobile-drawer-link">
-            Posts
           </Link>
           <Link to={`${ROUTES.home}#why-eventhub`} className="mobile-drawer-link">
             About

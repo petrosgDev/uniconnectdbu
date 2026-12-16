@@ -1,6 +1,7 @@
 /* EventHub DBU — Client Store & API Helpers */
 import QRCode from 'qrcode';
 import EventHubData from '../data/eventHubData.js';
+import { UNIVERSITY_ORGANIZATION_GROUPS } from '../data/universityOrganizations.js';
 
 const STORAGE_KEY = 'eventhub_dbu_vanilla_state_v2';
 const API_OVERRIDE_KEY = 'eventhub_api_base_override';
@@ -1477,6 +1478,22 @@ export function getAllVendorProfiles(state) {
       followersCount: Number(raw.followersCount ?? prev.followersCount ?? 120),
     });
   };
+
+  UNIVERSITY_ORGANIZATION_GROUPS.forEach((group) => {
+    group.organizations.forEach((organization) => {
+      upsert({
+        organizationName: organization.name,
+        slug: slugifyVendorName(organization.name),
+        handle: `@${slugifyVendorName(organization.name).replace(/-/g, '')}`,
+        campus: group.campus,
+        college: group.name,
+        subtype: 'department',
+        verificationStatus: 'verified',
+        followersCount: 0,
+        description: `${organization.name} at Debre Birhan University.`,
+      });
+    });
+  });
 
   (EventHubData.ORGANIZER_PROFILES || []).forEach(upsert);
   Object.values(byKey).forEach(upsert);

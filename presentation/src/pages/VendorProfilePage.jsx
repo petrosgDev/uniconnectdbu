@@ -66,7 +66,7 @@ export default function VendorProfilePage() {
     });
 
     return (
-      <PublicLayout activeKey="events">
+      <PublicLayout activeKey={slug ? 'organizations' : ''}>
         <section className="page-hero-band">
           <div className="container">
             <div className="section-header-row">
@@ -231,7 +231,7 @@ export default function VendorProfilePage() {
         (currentUser.email || '').toLowerCase() === (vendor.contactEmail || '').toLowerCase()));
 
   return (
-    <PublicLayout activeKey="events">
+    <PublicLayout activeKey="organizations">
       <div className="vendor-profile-page">
         <div className="vendor-cover-banner">
           <img
