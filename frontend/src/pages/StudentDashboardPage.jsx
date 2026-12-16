@@ -44,12 +44,11 @@ export function buildStudentNav(activeKey, { unreadCount = 0, followingCount = 0
       hrefFallback: ROUTES.studentSection('favorites'),
     },
     {
-      section: 'following',
-      label: 'Following',
-      icon: 'UserCheck',
-      badge: followingCount > 0 ? followingCount : '',
-      active: activeKey === 'following',
-      hrefFallback: ROUTES.studentSection('following'),
+      section: 'posts',
+      label: 'Posts',
+      icon: 'FileText',
+      active: activeKey === 'posts',
+      hrefFallback: ROUTES.studentSection('posts'),
     },
     {
       section: 'notifications',
@@ -326,32 +325,7 @@ export default function StudentDashboardPage() {
     </div>
   );
 
-  const subTabsBlock = (
-    <div className="dash-pill-tabs" role="tablist" aria-label="Student workspace sections">
-      {[
-        { id: 'overview', label: 'Home', icon: 'Compass' },
-        { id: 'registered', label: 'My Registrations', icon: 'Ticket' },
-        { id: 'following', label: `Following (${followedVendors.length})`, icon: 'UserCheck' },
-        { id: 'history', label: 'History', icon: 'Clock' },
-        { id: 'feedback', label: 'Feedback', icon: 'Star' },
-        { id: 'settings', label: 'Settings', icon: 'Settings' },
-      ].map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          className={`dash-pill-tab ${section === t.id ? 'active' : ''}`}
-          onClick={() => {
-            setSection(t.id);
-            setSavedMsg('');
-            setPwResetMsg('');
-          }}
-        >
-          <Icon name={t.icon} size={15} />
-          <span>{t.label}</span>
-        </button>
-      ))}
-    </div>
-  );
+  const subTabsBlock = null;
 
   const renderSection = () => {
     if (section === 'overview') {
@@ -693,7 +667,7 @@ export default function StudentDashboardPage() {
       );
     }
 
-    if (section === 'following') {
+    if (section === 'posts') {
       const suggestedVendors = allVendorProfiles.filter((v) => !v.isFollowed);
 
       return (
@@ -703,9 +677,9 @@ export default function StudentDashboardPage() {
               <p className="kicker" style={{ textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                 STUDENT WORKSPACE
               </p>
-              <h1 className="dash-page-title">Following ({followedVendors.length})</h1>
+              <h1 className="dash-page-title">Organizer Posts ({followedPosts.length})</h1>
               <p className="dash-page-sub">
-                Clubs, departments, and campus organizers you follow — plus their latest posts you can like and comment on.
+                Latest updates, announcements, and photos from campus organizers and clubs you follow.
               </p>
             </div>
             <Link to={ROUTES.organizers} className="btn btn-gold btn-sm">

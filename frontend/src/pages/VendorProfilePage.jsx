@@ -135,18 +135,6 @@ export default function VendorProfilePage() {
               <div className="vendor-directory-grid">
                 {filteredVendors.map((v) => (
                   <Link key={v.slug} to={ROUTES.vendorProfile(v.slug)} className="vendor-dir-card">
-                    <div className="vendor-dir-cover">
-                      <img src={normalizeImagePath(v.coverImage)} alt={v.organizationName} referrerPolicy="no-referrer" loading="lazy" />
-                      <div className="vendor-dir-cover-scrim" aria-hidden="true"></div>
-                      <span className="vendor-dir-campus-badge">{v.campus || 'Main Campus'}</span>
-                      {v.ratingAvg ? (
-                        <span className="vendor-dir-rating-badge">
-                          <Icon name="Star" size={12} className="testimonial-star" />
-                          <span>{v.ratingAvg}</span>
-                        </span>
-                      ) : null}
-                    </div>
-
                     <div className="vendor-dir-body">
                       <div className="vendor-dir-top-row">
                         <img
@@ -188,6 +176,18 @@ export default function VendorProfilePage() {
                           <Icon name="ArrowRight" size={14} />
                         </span>
                       </div>
+                    </div>
+
+                    <div className="vendor-dir-cover">
+                      <img src={normalizeImagePath(v.coverImage)} alt={v.organizationName} referrerPolicy="no-referrer" loading="lazy" />
+                      <div className="vendor-dir-cover-scrim" aria-hidden="true"></div>
+                      <span className="vendor-dir-campus-badge">{v.campus || 'Main Campus'}</span>
+                      {v.ratingAvg ? (
+                        <span className="vendor-dir-rating-badge">
+                          <Icon name="Star" size={12} className="testimonial-star" />
+                          <span>{v.ratingAvg}</span>
+                        </span>
+                      ) : null}
                     </div>
                   </Link>
                 ))}

@@ -179,15 +179,7 @@ export default function SocialPostCard({
           <span>Comment</span>
         </button>
 
-        <button
-          type="button"
-          className="social-repost-btn"
-          onClick={() => alert('Post reposted successfully to DBU feed!')}
-          style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem 0.75rem', fontWeight: 600, fontSize: '0.875rem', color: 'var(--muted)', borderRadius: 'var(--radius-sm)' }}
-        >
-          <Icon name="Repeat" size={17} />
-          <span>Repost</span>
-        </button>
+
 
         <button
           type="button"
