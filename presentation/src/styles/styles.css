@@ -6,14 +6,14 @@
   --surface: #111113;
   --card: #161619;
   --card-hover: #1E1E22;
-  --gold: #1CABE2;
-  --gold-light: #4EC7F3;
+  --gold: #12679E;
+  --gold-light: #12679E;
   --gold-hover: #1497CB;
-  --gold-ink: #36BDF0;
-  --gold-ink-hover: #7CD7F8;
-  --gold-on-dark: #36BDF0;
+  --gold-ink: #12679E;
+  --gold-ink-hover: #12679E;
+  --gold-on-dark: #12679E;
   --on-gold: #FFFFFF;
-  --accent-rgb: 28, 171, 226;
+  --accent-rgb: 18, 103, 158;
   --ink: #F8F8FA;
   --ink-soft: #DCDCE0;
   --muted: #9D9DA5;
@@ -57,14 +57,14 @@
   --surface: #FFFFFF;
   --card: #FFFFFF;
   --card-hover: #F8F9FA;
-  --gold: #1CABE2;
+  --gold: #12679E;
   --gold-light: #0E7FB0;
   --gold-hover: #1395C8;
   --gold-ink: #0B74A8;
   --gold-ink-hover: #085A85;
-  --gold-on-dark: #36BDF0;
+  --gold-on-dark: #12679E;
   --on-gold: #FFFFFF;
-  --accent-rgb: 28, 171, 226;
+  --accent-rgb: 18, 103, 158;
   --ink: #111215;
   --ink-soft: #111215;
   --muted: #2C313B;
@@ -3612,7 +3612,7 @@ img {
 .footer {
   position: relative;
   overflow: hidden;
-  border-top: 3px solid #1CABE2;
+  border-top: 3px solid #12679E;
   background: var(--surface);
   color: var(--ink);
   display: flex;
@@ -3801,14 +3801,14 @@ img {
 }
 
 .brand-giant-wordmark span {
-  color: #1CABE2;
+  color: #12679E;
   transition: color 180ms var(--ease-out);
 }
 
 .brand-giant-wordmark:hover,
 .brand-giant-wordmark:focus-visible {
   background: transparent;
-  color: #1CABE2;
+  color: #12679E;
   text-shadow: none;
   transform: translateY(-2px);
   outline: none;
@@ -8256,7 +8256,7 @@ input[type="checkbox"]:not(.sr-only):focus-visible {
 
 /* ==================== UNICEF.ORG EDITORIAL LANDING PAGE STYLE ==================== */
 #landing-unicef {
-  --unicef-blue: #1CABE2;
+  --unicef-blue: #12679E;
   --unicef-blue-dark: #1395C8;
   --unicef-navy: #0F2847;
   --unicef-ice: #EAF7FD;
@@ -8400,13 +8400,13 @@ input[type="checkbox"]:not(.sr-only):focus-visible {
 }
 
 #landing-unicef .category-circle-ring {
-  background: rgba(28, 171, 226, 0.08);
-  border-color: rgba(28, 171, 226, 0.28);
+  background: rgba(18, 103, 158, 0.08);
+  border-color: rgba(18, 103, 158, 0.28);
   color: #0B74A8;
 }
 
 :root:not([data-theme="light"]) #landing-unicef .category-circle-ring {
-  color: #4EC7F3;
+  color: #12679E;
 }
 
 #landing-unicef .category-circle-item:hover .category-circle-ring,
@@ -8428,7 +8428,7 @@ input[type="checkbox"]:not(.sr-only):focus-visible {
 
 #landing-unicef .bento-blue-solid {
   background: var(--card);
-  border-color: rgba(28, 171, 226, 0.35);
+  border-color: rgba(18, 103, 158, 0.35);
   color: var(--ink);
 }
 
@@ -8452,7 +8452,7 @@ input[type="checkbox"]:not(.sr-only):focus-visible {
 }
 
 #landing-unicef .bento-blue-solid .bento-corner-badge {
-  background: rgba(28, 171, 226, 0.12);
+  background: rgba(18, 103, 158, 0.12);
   color: var(--gold-ink);
 }
 
@@ -8510,11 +8510,11 @@ input[type="checkbox"]:not(.sr-only):focus-visible {
 
 .how-step-card:hover {
   transform: translateY(-2px);
-  border-color: #1CABE2;
+  border-color: #12679E;
 }
 
 .how-step-card.is-active {
-  border-color: #1CABE2;
+  border-color: #12679E;
   background: var(--card-hover);
 }
 
@@ -8538,7 +8538,7 @@ input[type="checkbox"]:not(.sr-only):focus-visible {
   left: 0.75rem;
   padding: 0.25rem 0.65rem;
   border-radius: 9999px;
-  background: #1CABE2;
+  background: #12679E;
   color: #FFFFFF;
   font-size: 0.75rem;
   font-weight: 700;
@@ -8563,7 +8563,7 @@ input[type="checkbox"]:not(.sr-only):focus-visible {
   width: 2rem;
   height: 2rem;
   border-radius: 0.5rem;
-  background: rgba(28, 171, 226, 0.12);
+  background: rgba(18, 103, 158, 0.12);
   color: var(--gold-ink);
   display: inline-flex;
   align-items: center;
@@ -8705,7 +8705,7 @@ input[type="checkbox"]:not(.sr-only):focus-visible {
 }
 
 #landing-unicef .faq-item.open {
-  border-color: #1CABE2;
+  border-color: #12679E;
 }
 
 #landing-unicef .cta-band {
@@ -9037,8 +9037,8 @@ body {
   --dm-ink: #F3F6FA;
   --dm-body: #C5D0DB;
   --dm-muted: #8E9AA7;
-  --dm-blue: #36BDF0;
-  --dm-tint: rgba(54, 189, 240, 0.12);
+  --dm-blue: #12679E;
+  --dm-tint: rgba(18, 103, 158, 0.12);
   --dm-surface: #11151C;
   --dm-proof: #141922;
   --dm-card: #181D26;

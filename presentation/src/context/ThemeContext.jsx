@@ -18,14 +18,14 @@ const SURFACE_TOKEN_KEYS = [
 ];
 
 const LIGHT_TOKENS = {
-  '--gold': '#1CABE2',
+  '--gold': '#12679E',
   '--gold-light': '#0E7FB0',
   '--gold-hover': '#1395C8',
   '--gold-ink': '#0B74A8',
   '--gold-ink-hover': '#085A85',
-  '--gold-on-dark': '#36BDF0',
+  '--gold-on-dark': '#12679E',
   '--on-gold': '#FFFFFF',
-  '--accent-rgb': '28, 171, 226',
+  '--accent-rgb': '18, 103, 158',
 };
 
 try {
