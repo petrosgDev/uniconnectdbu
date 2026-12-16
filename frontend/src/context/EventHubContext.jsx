@@ -254,6 +254,11 @@ export function EventHubProvider({ children }) {
         setState(fresh);
         return fresh;
       },
+      toggleFavorite(type, id) {
+        const next = api.toggleFavorite(type, id);
+        setState(next);
+        return next;
+      },
     }),
     [refreshState, syncBackend]
   );

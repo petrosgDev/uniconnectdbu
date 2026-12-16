@@ -28,13 +28,21 @@ import PassInspectorModal from '../components/tickets/PassInspectorModal.jsx';
 import SocialPostCard from '../components/social/SocialPostCard.jsx';
 import { copyTextToClipboard, downloadQrCodeSvg } from '../components/tickets/passUtils.js';
 
-export function buildStudentNav(activeKey, { unreadCount = 0, followingCount = 0 } = {}) {
+export function buildStudentNav(activeKey, { unreadCount = 0, followingCount = 0, favoritesCount = 0 } = {}) {
   const homeActive = ['overview', 'registered', 'history', 'feedback', 'settings'].includes(activeKey);
   return [
     { section: 'overview', label: 'Home Feed', icon: 'Home', active: homeActive, hrefFallback: ROUTES.studentSection('overview') },
     { href: ROUTES.tickets, label: 'My QR Passes', icon: 'Ticket', active: activeKey === 'tickets' },
     { href: ROUTES.certificates, label: 'Certificates', icon: 'Award', active: activeKey === 'certificates' },
     { section: 'explore', label: 'Discover Events', icon: 'Search', active: activeKey === 'explore', hrefFallback: ROUTES.studentSection('explore') },
+    {
+      section: 'favorites',
+      label: 'Favorites',
+      icon: 'Heart',
+      badge: favoritesCount > 0 ? favoritesCount : '',
+      active: activeKey === 'favorites',
+      hrefFallback: ROUTES.studentSection('favorites'),
+    },
     {
       section: 'following',
       label: 'Following',
@@ -111,6 +119,7 @@ export default function StudentDashboardPage() {
     cancelTicket,
     toggleFollowVendor,
     toggleLikeVendorPost,
+    toggleFavorite,
     updateProfile,
     resetDemoData,
     signOut,
@@ -140,6 +149,7 @@ export default function StudentDashboardPage() {
   const [nextPassBoost, setNextPassBoost] = useState(false);
 
   const [fbDrafts, setFbDrafts] = useState({});
+  const [favTab, setFavTab] = useState('events');
 
   const [regModalEvent, setRegModalEvent] = useState(null);
   const [inspectTicketId, setInspectTicketId] = useState(null);
@@ -197,9 +207,14 @@ export default function StudentDashboardPage() {
     ? Math.round((metrics.student.attended / metrics.student.totalRegistered) * 100)
     : 0;
 
+  const favEventsCount = (state.favorites?.events || []).length;
+  const favPostsCount = (state.favorites?.posts || []).length;
+  const favoritesCount = favEventsCount + favPostsCount;
+
   const studentNavItems = buildStudentNav(section, {
     unreadCount,
     followingCount: followedVendors.length,
+    favoritesCount,
   }).map((item) => ({
     ...item,
     href: item.href || undefined,
@@ -222,11 +237,20 @@ export default function StudentDashboardPage() {
   const renderDiscoveryEventCard = (e) => {
     const seats = computeAvailableSeats(e);
     const isReg = activeTickets.some((t) => t.eventId === e.id);
+    const isFavEvent = (state.favorites?.events || []).includes(e.id);
     const priceLabel = e.priceEtb === 0 ? 'Free' : `${e.priceEtb} ETB`;
     const posterVendor = e.organizer ? findVendorProfile(e.organizer, state) : null;
     const posterUrl = ROUTES.vendorProfile((posterVendor && posterVendor.slug) || e.organizer);
     return (
-      <article key={e.id} className="event-card">
+      <article key={e.id} className="event-card" style={{ position: 'relative' }}>
+        <button
+          type="button"
+          onClick={() => toggleFavorite('events', e.id)}
+          style={{ position: 'absolute', top: '0.75rem', right: '0.75rem', background: 'var(--card)', border: '1px solid var(--hairline)', borderRadius: '50%', width: '2.25rem', height: '2.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center', color: isFavEvent ? 'var(--gold)' : 'var(--muted)', cursor: 'pointer', zIndex: 3 }}
+          title={isFavEvent ? 'Remove from favorites' : 'Save to favorites'}
+        >
+          <Icon name="Heart" size={16} fill={isFavEvent ? 'currentColor' : 'none'} />
+        </button>
         <Link to={ROUTES.eventDetails(e.id)} className="event-card-media">
           <img src={normalizeImagePath(e.image)} alt={e.title} referrerPolicy="no-referrer" loading="lazy" />
           <span className="event-badge-cat">{e.category}</span>
@@ -872,6 +896,67 @@ export default function StudentDashboardPage() {
               </div>
             </section>
           ) : null}
+        </div>
+      );
+    }
+
+    if (section === 'favorites') {
+      const favEvents = state.favorites?.events || [];
+      const favPosts = state.favorites?.posts || [];
+      return (
+        <div className="dash-section-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          <div className="section-header-row">
+            <div>
+              <h1 className="dash-page-title">My Favorites</h1>
+              <p className="dash-page-sub">Access your saved campus events and posts in one place.</p>
+            </div>
+            <div className="segmented">
+              <button
+                type="button"
+                className={`segmented-btn ${favTab === 'events' ? 'active' : ''}`}
+                onClick={() => setFavTab('events')}
+              >
+                Events ({favEvents.length})
+              </button>
+              <button
+                type="button"
+                className={`segmented-btn ${favTab === 'posts' ? 'active' : ''}`}
+                onClick={() => setFavTab('posts')}
+              >
+                Posts ({favPosts.length})
+              </button>
+            </div>
+          </div>
+
+          {favTab === 'events' ? (
+            favEvents.length ? (
+              <div className="grid-3">
+                {favEvents.map((eventId) => {
+                  const evt = (state.events || []).find((e) => e.id === eventId);
+                  if (!evt) return null;
+                  return renderDiscoveryEventCard(evt);
+                })}
+              </div>
+            ) : (
+              <div className="card-surface" style={{ padding: '3rem', textAlign: 'center' }}>
+                <p className="text-muted">No favorite events saved yet. Click the heart icon on any event card to save it here.</p>
+              </div>
+            )
+          ) : (
+            favPosts.length ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                {favPosts.map((postId) => {
+                  const post = (state.vendorPosts || []).find((p) => p.id === postId);
+                  if (!post) return null;
+                  return <SocialPostCard key={post.id} post={post} />;
+                })}
+              </div>
+            ) : (
+              <div className="card-surface" style={{ padding: '3rem', textAlign: 'center' }}>
+                <p className="text-muted">No favorite posts saved yet. Click the heart icon on any post to save it here.</p>
+              </div>
+            )
+          )}
         </div>
       );
     }

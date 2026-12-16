@@ -9134,3 +9134,37 @@ hr {
   height: 0 !important;
   margin: 1rem 0 !important;
 }
+
+/* Remove unnecessary large outer and inner borders across all cards and mobile views */
+.card-surface,
+.pass-card,
+.event-card,
+.dash-card,
+.vendor-card,
+.vendor-profile-card,
+.admin-card,
+.table-card,
+.modal-panel,
+.qr-inspector-modal,
+.right-slide-panel,
+.detail-sidebar-card {
+  border: none !important;
+}
+
+@media (max-width: 1023px) {
+  .card-surface,
+  .pass-card,
+  .event-card,
+  .dash-card,
+  .vendor-card,
+  .vendor-profile-card,
+  .admin-card,
+  .table-card,
+  .modal-panel,
+  .qr-inspector-modal,
+  .right-slide-panel,
+  .detail-sidebar-card {
+    border: none !important;
+    box-shadow: none !important;
+  }
+}

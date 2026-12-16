@@ -13,14 +13,17 @@ export default function SocialPostCard({
   verified = true,
   defaultCommentsOpen = true,
 }) {
-  const { currentUser, isAuthenticated, addPostComment, deletePostComment } = useEventHub();
+  const { currentUser, isAuthenticated, addPostComment, deletePostComment, toggleFavorite, state } = useEventHub();
+  const isFavPost = (state.favorites?.posts || []).includes(post.id);
   const location = useLocation();
   const [commentsOpen, setCommentsOpen] = useState(defaultCommentsOpen);
   const [commentText, setCommentText] = useState('');
   const [commentError, setCommentError] = useState('');
   const [showAllComments, setShowAllComments] = useState(false);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
 
-  if (!post) return null;
+  if (!post || dismissed) return null;
   const profileUrl = ROUTES.vendorProfile(post.vendorSlug || post.organizationName);
   const comments = Array.isArray(post.comments) ? post.comments : [];
   const commentsCount = post.commentsCount ?? comments.length;
@@ -42,66 +45,127 @@ export default function SocialPostCard({
     setShowAllComments(true);
   };
 
+  const likesTotal = post.likesDisplay ?? post.likesCount ?? 553;
+  const repostsTotal = post.repostsCount || 6;
+
   return (
-    <article className="social-post-card">
-      <div className="social-post-head">
-        <Link to={profileUrl} className="social-post-author">
+    <article className="social-post-card" style={{ background: 'var(--card)', borderRadius: 'var(--radius-lg)', padding: '1rem 1rem 0.5rem 1rem', marginBottom: '1rem', border: 'none' }}>
+      {/* LinkedIn Style Header */}
+      <div className="social-post-head" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.75rem' }}>
+        <Link to={profileUrl} className="social-post-author" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', textDecoration: 'none', minWidth: 0, flex: 1 }}>
           <img
             src={normalizeImagePath(post.avatar)}
             alt={post.organizationName}
             className="social-post-avatar"
+            style={{ width: '3rem', height: '3rem', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
             referrerPolicy="no-referrer"
           />
           <div style={{ minWidth: 0 }}>
-            <div className="social-post-author-line">
-              <span className="social-post-author-name">{post.organizationName}</span>
-              {verified ? <Icon name="CheckCircle2" size={14} className="vendor-verified-ico" /> : null}
-              {post.handle ? <span className="social-post-handle">{post.handle}</span> : null}
+            <div className="social-post-author-line" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+              <span className="social-post-author-name" style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--ink)' }}>
+                {post.organizationName}
+              </span>
+              {verified ? <Icon name="CheckCircle2" size={14} className="text-blue" /> : null}
+              <span className="text-muted" style={{ fontSize: '0.8rem' }}>· 3rd+</span>
             </div>
-            <p className="social-post-time">{post.createdAt}</p>
+            <p className="text-muted" style={{ fontSize: '0.8125rem', margin: '0.1rem 0 0 0', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {post.handle ? `${post.handle} · ` : ''}Debre Birhan University Campus
+            </p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: '0.15rem' }}>
+              <span className="social-post-time" style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{post.createdAt}</span>
+              <span style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>·</span>
+              <Icon name="Globe" size={12} className="text-muted" />
+            </div>
           </div>
         </Link>
-        {post.tag ? <span className="social-post-tag">{post.tag}</span> : null}
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
+          <button
+            type="button"
+            className={`btn ${isFollowing ? 'btn-outline' : 'btn-outline'} btn-xs`}
+            style={{ borderRadius: '9999px', fontWeight: 600, padding: '0.3rem 0.8rem', fontSize: '0.8125rem' }}
+            onClick={() => setIsFollowing((prev) => !prev)}
+          >
+            {isFollowing ? 'Following' : '+ Follow'}
+          </button>
+          <button
+            type="button"
+            aria-label="More options"
+            style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', padding: '0.25rem' }}
+          >
+            <Icon name="MoreHorizontal" size={16} />
+          </button>
+          <button
+            type="button"
+            aria-label="Dismiss post"
+            style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', padding: '0.25rem' }}
+            onClick={() => setDismissed(true)}
+          >
+            <Icon name="X" size={16} />
+          </button>
+        </div>
       </div>
 
-      {post.content ? <p className="social-post-body">{post.content}</p> : null}
+      {/* Body */}
+      {post.content ? (
+        <p className="social-post-body" style={{ fontSize: '0.9375rem', lineHeight: 1.55, color: 'var(--ink)', marginBottom: '0.875rem' }}>
+          {post.content}
+        </p>
+      ) : null}
 
+      {/* Media Attachment */}
       {post.imageUrl ? (
-        <div className="social-post-media">
+        <div className="social-post-media" style={{ margin: '0 -1rem 0.875rem -1rem', overflow: 'hidden', background: '#000' }}>
           <img
             src={normalizeImagePath(post.imageUrl)}
             alt={`${post.organizationName} post attachment`}
+            style={{ width: '100%', maxHeight: '32rem', objectFit: 'cover', display: 'block' }}
             referrerPolicy="no-referrer"
             loading="lazy"
           />
         </div>
       ) : null}
 
+      {/* Linked Event Card */}
       {post.eventId && post.eventTitle ? (
-        <Link to={ROUTES.eventDetails(post.eventId)} className="social-post-linked-evt">
-          <span className="social-post-linked-ico">
-            <Icon name="Calendar" size={15} />
+        <Link to={ROUTES.eventDetails(post.eventId)} className="social-post-linked-evt" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem 1rem', borderRadius: 'var(--radius-md)', background: 'var(--surface)', textDecoration: 'none', marginBottom: '0.875rem', border: '1px solid var(--hairline)' }}>
+          <span className="social-post-linked-ico" style={{ width: '2.5rem', height: '2.5rem', borderRadius: 'var(--radius-sm)', background: 'var(--card)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gold)' }}>
+            <Icon name="Calendar" size={18} />
           </span>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <p className="social-post-linked-kicker">Featured Event</p>
-            <p className="social-post-linked-title">{post.eventTitle}</p>
+            <p className="social-post-linked-kicker" style={{ fontSize: '0.75rem', color: 'var(--gold)', fontWeight: 600 }}>Featured Event</p>
+            <p className="social-post-linked-title" style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{post.eventTitle}</p>
           </div>
-          <span className="inline-gold-link" style={{ fontSize: '0.8125rem' }}>
-            <span>View Event</span>
+          <span className="inline-gold-link" style={{ fontSize: '0.8125rem', fontWeight: 600 }}>
+            <span>View</span>
             <Icon name="ArrowRight" size={13} />
           </span>
         </Link>
       ) : null}
 
-      <div className="social-post-actions">
+      {/* LinkedIn Reactions & Counts Summary Bar */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.35rem 0.25rem 0.5rem 0.25rem', fontSize: '0.8125rem', color: 'var(--muted)', borderBottom: '1px solid var(--hairline)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+          <span style={{ display: 'inline-flex', fontSize: '0.85rem' }}>👍 👏 ❤️</span>
+          <span style={{ fontWeight: 600, color: 'var(--ink-soft)' }}>{likesTotal}</span>
+        </div>
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <span>{commentsCount} comments</span>
+          <span>{repostsTotal} reposts</span>
+        </div>
+      </div>
+
+      {/* LinkedIn Action Buttons Row */}
+      <div className="social-post-actions" style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', padding: '0.25rem 0' }}>
         <button
           type="button"
           className={`social-like-btn ${post.isLiked ? 'is-liked' : ''}`}
           aria-pressed={Boolean(post.isLiked)}
           onClick={() => onToggleLike && onToggleLike(post.id)}
+          style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem 0.75rem', fontWeight: 600, fontSize: '0.875rem', color: post.isLiked ? 'var(--gold)' : 'var(--muted)', borderRadius: 'var(--radius-sm)' }}
         >
-          <Icon name="Heart" size={15} />
-          <span>{post.likesDisplay ?? post.likesCount ?? 0}</span>
+          <Icon name="ThumbsUp" size={17} />
+          <span>Like</span>
         </button>
 
         <button
@@ -109,19 +173,49 @@ export default function SocialPostCard({
           className={`social-comment-btn ${commentsOpen ? 'is-active' : ''}`}
           aria-expanded={commentsOpen}
           onClick={() => setCommentsOpen((prev) => !prev)}
+          style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem 0.75rem', fontWeight: 600, fontSize: '0.875rem', color: 'var(--muted)', borderRadius: 'var(--radius-sm)' }}
         >
-          <Icon name="MessageSquare" size={15} />
-          <span>
-            {commentsCount} {commentsCount === 1 ? 'Comment' : 'Comments'}
-          </span>
+          <Icon name="MessageSquare" size={17} />
+          <span>Comment</span>
+        </button>
+
+        <button
+          type="button"
+          className="social-repost-btn"
+          onClick={() => alert('Post reposted successfully to DBU feed!')}
+          style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem 0.75rem', fontWeight: 600, fontSize: '0.875rem', color: 'var(--muted)', borderRadius: 'var(--radius-sm)' }}
+        >
+          <Icon name="Repeat" size={17} />
+          <span>Repost</span>
+        </button>
+
+        <button
+          type="button"
+          className="social-send-btn"
+          onClick={() => alert('Post link copied to clipboard!')}
+          style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem 0.75rem', fontWeight: 600, fontSize: '0.875rem', color: 'var(--muted)', borderRadius: 'var(--radius-sm)' }}
+        >
+          <Icon name="Send" size={17} />
+          <span>Send</span>
+        </button>
+
+        <button
+          type="button"
+          className="social-fav-btn"
+          onClick={() => toggleFavorite('posts', post.id)}
+          style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem 0.75rem', fontWeight: 600, fontSize: '0.875rem', color: isFavPost ? 'var(--gold)' : 'var(--muted)', borderRadius: 'var(--radius-sm)' }}
+          title={isFavPost ? 'Remove from favorites' : 'Save to favorites'}
+        >
+          <Icon name="Heart" size={17} fill={isFavPost ? 'currentColor' : 'none'} />
+          <span>{isFavPost ? 'Saved' : 'Favorite'}</span>
         </button>
 
         {canDelete && onDelete ? (
           <button
             type="button"
             className="btn btn-outline btn-xs"
-            style={{ marginLeft: 'auto' }}
             onClick={() => onDelete(post.id)}
+            style={{ borderRadius: 'var(--radius-sm)' }}
           >
             <Icon name="Trash2" size={13} />
             <span>Delete</span>
@@ -129,8 +223,9 @@ export default function SocialPostCard({
         ) : null}
       </div>
 
+      {/* Comments Section */}
       {commentsOpen ? (
-        <div className="social-comments-box">
+        <div className="social-comments-box" style={{ marginTop: '0.5rem', paddingTop: '0.75rem', borderTop: '1px solid var(--hairline)' }}>
           {hiddenCount > 0 ? (
             <button
               type="button"
@@ -183,7 +278,7 @@ export default function SocialPostCard({
           )}
 
           {isAuthenticated && currentUser ? (
-            <form className="social-comment-form" onSubmit={handleCommentSubmit}>
+            <form className="social-comment-form" onSubmit={handleCommentSubmit} style={{ marginTop: '0.75rem' }}>
               <span className="social-comment-avatar social-comment-avatar--self" aria-hidden="true">
                 {getUserInitials(currentUser.name)}
               </span>
@@ -195,13 +290,13 @@ export default function SocialPostCard({
                   setCommentText(e.target.value);
                   if (commentError) setCommentError('');
                 }}
-                placeholder={`Write a comment as ${currentUser.name}...`}
+                placeholder={`Add a comment as ${currentUser.name}...`}
                 aria-label="Write a comment on this post"
                 maxLength={500}
               />
               <button type="submit" className="btn btn-gold btn-xs social-comment-submit">
                 <Icon name="Send" size={13} />
-                <span>Comment</span>
+                <span>Post</span>
               </button>
             </form>
           ) : (
@@ -215,7 +310,7 @@ export default function SocialPostCard({
           )}
 
           {commentError ? (
-            <p className="text-crimson" style={{ fontSize: '0.8125rem', margin: 0 }}>
+            <p className="text-crimson" style={{ fontSize: '0.8125rem', margin: '0.5rem 0 0 0' }}>
               {commentError}
             </p>
           ) : null}

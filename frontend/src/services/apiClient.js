@@ -140,6 +140,7 @@ export function defaultState() {
     currentUser: null,
     isAuthenticated: false,
     scanLogs: [],
+    favorites: { events: [], posts: [] },
   };
 }
 
@@ -241,6 +242,7 @@ export function loadLocalState() {
       currentUser: isAuth ? parsed.currentUser : null,
       isAuthenticated: isAuth,
       scanLogs: Array.isArray(parsed.scanLogs) ? parsed.scanLogs : [],
+      favorites: parsed.favorites && typeof parsed.favorites === 'object' ? parsed.favorites : { events: [], posts: [] },
     };
   } catch (_) {
     return defaultState();
@@ -2086,4 +2088,20 @@ export function resetDemoData() {
   saveLocalState(fresh);
   return fresh;
 }
+
+export function toggleFavorite(type, id) {
+  const state = loadLocalState();
+  if (!state.favorites) state.favorites = { events: [], posts: [] };
+  if (!state.favorites[type]) state.favorites[type] = [];
+  const list = state.favorites[type];
+  const idx = list.indexOf(id);
+  if (idx >= 0) {
+    list.splice(idx, 1);
+  } else {
+    list.push(id);
+  }
+  saveLocalState(state);
+  return state;
+}
+
 
