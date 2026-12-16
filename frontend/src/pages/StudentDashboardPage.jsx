@@ -736,6 +736,7 @@ export default function StudentDashboardPage() {
     }
 
     if (section === 'posts') {
+      const allPosts = state.vendorPosts || [];
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
           <div className="section-header-row">
@@ -743,9 +744,9 @@ export default function StudentDashboardPage() {
               <p className="kicker" style={{ textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                 STUDENT WORKSPACE
               </p>
-              <h1 className="dash-page-title">Organizer Posts ({followedPosts.length})</h1>
+              <h1 className="dash-page-title">All Organizer Posts ({allPosts.length})</h1>
               <p className="dash-page-sub">
-                Latest updates, announcements, and photos from campus organizers and clubs you follow.
+                Latest updates, announcements, and photos from all campus organizers and clubs.
               </p>
             </div>
             <Link to={ROUTES.organizers} className="btn btn-gold btn-sm">
@@ -759,37 +760,24 @@ export default function StudentDashboardPage() {
             </div>
           ) : null}
 
-          <section className="card-surface" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            <div className="section-header-row">
-              <div>
-                <h2 style={{ fontSize: '1.125rem', fontWeight: 600 }}>
-                  Posts from Organizers You Follow ({followedPosts.length})
-                </h2>
-                <p className="text-muted" style={{ fontSize: '0.875rem', marginTop: '0.15rem' }}>
-                  Like updates and join the conversation by leaving a comment on any post.
-                </p>
-              </div>
+          {allPosts.length ? (
+            <div className="vendor-feed-list" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {allPosts.map((post) => (
+                <SocialPostCard
+                  key={post.id}
+                  post={post}
+                  verified={post.vendorVerified !== false}
+                  onToggleLike={toggleLikeVendorPost}
+                />
+              ))}
             </div>
-
-            {followedPosts.length ? (
-              <div className="vendor-feed-list" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                {followedPosts.map((post) => (
-                  <SocialPostCard
-                    key={post.id}
-                    post={post}
-                    verified={post.vendorVerified !== false}
-                    onToggleLike={toggleLikeVendorPost}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div style={{ padding: '2rem', textAlign: 'center' }}>
-                <p className="text-muted" style={{ fontSize: '0.9375rem' }}>
-                  Follow at least one organizer with posts to read and comment on their latest updates here.
-                </p>
-              </div>
-            )}
-          </section>
+          ) : (
+            <div className="card-surface" style={{ padding: '3rem', textAlign: 'center' }}>
+              <p className="text-muted" style={{ fontSize: '0.9375rem' }}>
+                No posts published by campus organizers yet.
+              </p>
+            </div>
+          )}
         </div>
       );
     }
