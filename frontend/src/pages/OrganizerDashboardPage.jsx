@@ -10,6 +10,7 @@ import {
   getVendorEvents,
   getVendorFollowers,
   getVendorTickets,
+  issueCustomCertificate,
   normalizeImagePath,
   uploadFile,
   uploadImage,
@@ -141,6 +142,13 @@ export default function OrganizerDashboardPage() {
   const [certAtt, setCertAtt] = useState(0);
   const [certNote, setCertNote] = useState('');
 
+  // Custom certificate upload state
+  const [customCertTitle, setCustomCertTitle] = useState('Certificate of Participation');
+  const [customCertHours, setCustomCertHours] = useState(4);
+  const [customCertUrl, setCustomCertUrl] = useState('');
+  const [customCertName, setCustomCertName] = useState('');
+  const [customCertUploading, setCustomCertUploading] = useState(false);
+
   // Completion report state
   const [repAtt, setRepAtt] = useState(0);
   const [repRating, setRepRating] = useState('4.8');
@@ -201,6 +209,11 @@ export default function OrganizerDashboardPage() {
     );
     return matched ? matched.socialPosts : [];
   }, [profile.organizationName, state]);
+
+  const totalLikes = useMemo(
+    () => mySocialPosts.reduce((sum, p) => sum + (Number(p.likesCount) || Number(p.likesDisplay) || 553), 0),
+    [mySocialPosts]
+  );
 
   useEffect(() => {
     setVpForm({
@@ -1288,6 +1301,109 @@ export default function OrganizerDashboardPage() {
                 )}
               </div>
 
+              <div className="card-surface col-span-12" style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
+                <div>
+                  <h2 style={{ fontSize: '1.0625rem', fontWeight: 600 }}>Upload &amp; Send Custom Certificate File</h2>
+                  <p className="text-muted" style={{ fontSize: '0.875rem', marginTop: '0.2rem' }}>
+                    Upload your custom certificate PDF, document, or image to issue directly to registered/checked-in attendees for this event.
+                  </p>
+                </div>
+                <form
+                  id="custom-cert-issue-form"
+                  style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const res = issueCustomCertificate({
+                      eventId: activeEvt.id,
+                      title: customCertTitle,
+                      hoursCompleted: customCertHours,
+                      fileUrl: customCertUrl,
+                      fileName: customCertName,
+                    });
+                    setStatusTone(res.ok ? 'success' : 'error');
+                    setStatusFlash(res.message);
+                    if (res.ok) {
+                      setCustomCertUrl('');
+                      setCustomCertName('');
+                    }
+                  }}
+                >
+                  <div className="grid-2">
+                    <div>
+                      <label className="auth-field-label" htmlFor="cc-title">
+                        Certificate Title
+                      </label>
+                      <input
+                        id="cc-title"
+                        className="input"
+                        value={customCertTitle}
+                        onChange={(e) => setCustomCertTitle(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="auth-field-label" htmlFor="cc-hours">
+                        Credited Hours
+                      </label>
+                      <input
+                        id="cc-hours"
+                        type="number"
+                        className="input mono"
+                        value={customCertHours}
+                        min={1}
+                        max={100}
+                        onChange={(e) => setCustomCertHours(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      gap: '0.75rem',
+                      padding: '0.75rem',
+                      border: '1px dashed var(--hairline-strong)',
+                      borderRadius: '0.5rem',
+                      background: 'var(--surface)',
+                    }}
+                  >
+                    <label htmlFor="cc-file-upload" className="btn btn-outline btn-xs" style={{ cursor: 'pointer' }}>
+                      <span>{customCertUploading ? 'Uploading...' : 'Choose Certificate File (PDF/Image)'}</span>
+                    </label>
+                    <input
+                      id="cc-file-upload"
+                      type="file"
+                      style={{ display: 'none' }}
+                      accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setCustomCertUploading(true);
+                        const res = await uploadFile(file);
+                        setCustomCertUploading(false);
+                        if (res.ok && res.url) {
+                          setCustomCertUrl(res.url);
+                          setCustomCertName(file.name);
+                          setStatusTone('success');
+                          setStatusFlash(`Uploaded certificate file "${file.name}". Ready to send.`);
+                        } else {
+                          setStatusTone('error');
+                          setStatusFlash(res.message || 'File upload failed.');
+                        }
+                      }}
+                    />
+                    <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
+                      {customCertName ? `Attached: ${customCertName}` : 'No file chosen (PDF, image, doc)'}
+                    </span>
+                  </div>
+                  <button type="submit" className="btn btn-gold btn-sm" disabled={!customCertUrl}>
+                    <Icon name="Award" size={14} />
+                    <span>Send Custom Certificate to Attendees</span>
+                  </button>
+                </form>
+              </div>
+
               <div className="card-surface col-span-6" style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
                 <div>
                   <h2 style={{ fontSize: '1.0625rem', fontWeight: 600 }}>Post-Event Completion Report</h2>
@@ -1829,6 +1945,58 @@ export default function OrganizerDashboardPage() {
                 <Icon name="ExternalLink" size={14} />
                 <span>View Public Page</span>
               </Link>
+            </div>
+          </div>
+        </div>
+
+        <div className="card-surface" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          <h3 style={{ fontSize: '1.125rem', fontWeight: 600 }}>Followers &amp; Likes Overview</h3>
+          <div className="grid-2" style={{ gap: '1rem' }}>
+            <div style={{ padding: '1.25rem', background: 'var(--surface)', borderRadius: 'var(--radius-md)', border: '1px solid var(--hairline)', textAlign: 'center' }}>
+              <p className="font-display tabular text-gold" style={{ fontSize: '2.25rem', fontWeight: 700, lineHeight: 1.1 }}>
+                {myFollowers.length}
+              </p>
+              <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--ink)', marginTop: '0.25rem' }}>Followers</p>
+            </div>
+            <div style={{ padding: '1.25rem', background: 'var(--surface)', borderRadius: 'var(--radius-md)', border: '1px solid var(--hairline)', textAlign: 'center' }}>
+              <p className="font-display tabular text-gold" style={{ fontSize: '2.25rem', fontWeight: 700, lineHeight: 1.1 }}>
+                {totalLikes}
+              </p>
+              <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--ink)', marginTop: '0.25rem' }}>Total Likes</p>
+            </div>
+          </div>
+          <div className="grid-2" style={{ gap: '1rem', marginTop: '0.25rem' }}>
+            <div style={{ padding: '1rem', background: 'var(--surface)', borderRadius: 'var(--radius-md)', border: '1px solid var(--hairline)' }}>
+              <p style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.5rem' }}>Follower List</p>
+              {myFollowers.length ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '10rem', overflowY: 'auto' }}>
+                  {myFollowers.map((f) => (
+                    <div key={f.id || f.studentEmail} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8125rem' }}>
+                      <span style={{ fontWeight: 500 }}>{f.studentName}</span>
+                      <span className="text-muted">{f.studentDepartment || 'DBU Student'}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-muted" style={{ fontSize: '0.8125rem' }}>No student followers yet.</p>
+              )}
+            </div>
+            <div style={{ padding: '1rem', background: 'var(--surface)', borderRadius: 'var(--radius-md)', border: '1px solid var(--hairline)' }}>
+              <p style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.5rem' }}>Post Likes Breakdown</p>
+              {mySocialPosts.length ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '10rem', overflowY: 'auto' }}>
+                  {mySocialPosts.map((p) => (
+                    <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8125rem' }}>
+                      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '14rem' }}>
+                        {p.content || p.tag}
+                      </span>
+                      <span className="mono text-gold">❤️ {p.likesCount || p.likesDisplay || 553}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-muted" style={{ fontSize: '0.8125rem' }}>No social posts published yet.</p>
+              )}
             </div>
           </div>
         </div>

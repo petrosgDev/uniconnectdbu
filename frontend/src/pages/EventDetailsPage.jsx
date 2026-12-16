@@ -45,19 +45,7 @@ export default function EventDetailsPage() {
       navigate(authNextUrl);
       return;
     }
-    const fields = Array.isArray(event.registrationFields)
-      ? event.registrationFields.filter((f) => f && f.label)
-      : [];
-    if (fields.length > 0) {
-      setRegModalEvent(event);
-      return;
-    }
-    const res = await registerForEvent(event.id, {});
-    if (res && res.requireAuth) {
-      navigate(authNextUrl);
-      return;
-    }
-    setFeedback({ type: res.ok ? 'success' : 'error', text: res.message });
+    setRegModalEvent(event);
   };
 
   if (!event) {

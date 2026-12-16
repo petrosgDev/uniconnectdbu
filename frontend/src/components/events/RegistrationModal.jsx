@@ -20,7 +20,7 @@ export default function RegistrationModal({ event, onClose, onSubmit }) {
     setSubmitting(false);
   }, [event?.id]);
 
-  if (!event || !fields.length) return null;
+  if (!event) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -47,6 +47,8 @@ export default function RegistrationModal({ event, onClose, onSubmit }) {
       const res = await onSubmit(event.id, responses);
       if (res && !res.ok) {
         setFormError(res.message || 'Could not complete registration.');
+      } else {
+        if (onClose) onClose();
       }
     } finally {
       setSubmitting(false);
@@ -72,11 +74,13 @@ export default function RegistrationModal({ event, onClose, onSubmit }) {
       >
         <div>
           <p className="kicker" style={{ margin: 0 }}>
-            Event Registration Details
+            Registration Confirmation
           </p>
           <h2 style={{ marginTop: '0.25rem', fontSize: '1.25rem', fontWeight: 600 }}>{event.title}</h2>
           <p className="text-muted" style={{ marginTop: '0.25rem', fontSize: '0.875rem' }}>
-            The organizer requested the following information to complete your registration.
+            {fields.length > 0
+              ? 'The organizer requested the following information to complete your registration.'
+              : 'Please review and confirm your seat reservation below before generating your digital QR pass.'}
           </p>
         </div>
         <button
@@ -97,6 +101,23 @@ export default function RegistrationModal({ event, onClose, onSubmit }) {
         onSubmit={handleSubmit}
         style={{ marginTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}
       >
+        {fields.length === 0 ? (
+          <div style={{ padding: '1.125rem', background: 'var(--surface)', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', gap: '0.625rem', fontSize: '0.9rem', border: '1px solid var(--hairline)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span className="text-muted">Date &amp; Time</span>
+              <span style={{ fontWeight: 600 }}>{event.date} · {event.time}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span className="text-muted">Venue</span>
+              <span style={{ fontWeight: 600 }}>{event.venue || event.venueZone || 'Main Campus'}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span className="text-muted">Admission</span>
+              <span style={{ fontWeight: 600, color: 'var(--gold)' }}>{Number(event.priceEtb) > 0 ? `${event.priceEtb} ETB` : 'Free Pass'}</span>
+            </div>
+          </div>
+        ) : null}
+
         {fields.map((field, idx) => {
           const fieldId = `reg-custom-field-${idx}`;
           const val = values[field.id] || '';
@@ -188,4 +209,3 @@ export default function RegistrationModal({ event, onClose, onSubmit }) {
     </Modal>
   );
 }
-

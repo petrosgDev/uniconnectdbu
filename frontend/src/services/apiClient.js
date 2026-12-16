@@ -2104,4 +2104,43 @@ export function toggleFavorite(type, id) {
   return state;
 }
 
+export function issueCustomCertificate(input) {
+  const state = loadLocalState();
+  const evt = (state.events || []).find((e) => e.id === input.eventId);
+  if (!evt) return { ok: false, message: 'Event not found.' };
+  const fileUrl = String(input.fileUrl || '').trim();
+  const title = String(input.title || '').trim() || 'Certificate of Completion';
+  if (!fileUrl) return { ok: false, message: 'Please upload a certificate file (PDF or image).' };
+
+  const checkedInTickets = (state.tickets || []).filter(
+    (t) => t.eventId === evt.id && t.status === 'checked_in'
+  );
+  const targetTickets = checkedInTickets.length ? checkedInTickets : (state.tickets || []).filter((t) => t.eventId === evt.id);
+
+  const newCerts = [];
+  targetTickets.forEach((t) => {
+    const cert = {
+      id: `cert-custom-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      certificateCode: `CERT-CUSTOM-${Math.floor(Math.random() * 90000) + 10000}`,
+      title,
+      eventId: evt.id,
+      eventName: evt.title,
+      recipientName: t.studentName,
+      recipientDepartment: `${t.studentDepartment || 'DBU'}, DBU`,
+      issueDate: new Date().toISOString().slice(0, 10),
+      issuer: `${evt.organizer} · Debre Birhan University`,
+      verificationStatus: 'verified',
+      fileUrl,
+      fileName: input.fileName || 'certificate.pdf',
+      hoursCompleted: Number(input.hoursCompleted || 4),
+    };
+    state.certificates.unshift(cert);
+    newCerts.push(cert);
+  });
+
+  saveLocalState(state);
+  return { ok: true, message: `Successfully issued custom certificate "${title}" to ${newCerts.length} attendees!` };
+}
+
+
 
