@@ -31,13 +31,14 @@ import { copyTextToClipboard, downloadQrCodeSvg } from '../components/tickets/pa
 export function buildStudentNav(activeKey, { unreadCount = 0, followingCount = 0, favoritesCount = 0 } = {}) {
   const homeActive = ['overview', 'registered', 'history', 'feedback', 'settings'].includes(activeKey);
   return [
-    { section: 'overview', label: 'Home Feed', icon: 'Home', active: homeActive, hrefFallback: ROUTES.studentSection('overview') },
-    { href: ROUTES.tickets, label: 'My QR Passes', icon: 'Ticket', active: activeKey === 'tickets' },
-    { href: ROUTES.certificates, label: 'Certificates', icon: 'Award', active: activeKey === 'certificates' },
-    { section: 'explore', label: 'Discover Events', icon: 'Search', active: activeKey === 'explore', hrefFallback: ROUTES.studentSection('explore') },
+    { section: 'overview', label: 'Home Feed', shortLabel: 'Home', icon: 'Home', active: homeActive, hrefFallback: ROUTES.studentSection('overview') },
+    { href: ROUTES.tickets, label: 'My QR Passes', shortLabel: 'QR', icon: 'Ticket', active: activeKey === 'tickets' },
+    { href: ROUTES.certificates, label: 'Certificates', shortLabel: 'Certs', icon: 'Award', active: activeKey === 'certificates' },
+    { section: 'explore', label: 'Discover Events', shortLabel: 'Events', icon: 'Search', active: activeKey === 'explore', hrefFallback: ROUTES.studentSection('explore') },
     {
       section: 'favorites',
       label: 'Favorites',
+      shortLabel: 'Saved',
       icon: 'Heart',
       badge: favoritesCount > 0 ? favoritesCount : '',
       active: activeKey === 'favorites',
@@ -46,6 +47,7 @@ export function buildStudentNav(activeKey, { unreadCount = 0, followingCount = 0
     {
       section: 'posts',
       label: 'Posts',
+      shortLabel: 'Posts',
       icon: 'FileText',
       active: activeKey === 'posts',
       hrefFallback: ROUTES.studentSection('posts'),
@@ -53,12 +55,13 @@ export function buildStudentNav(activeKey, { unreadCount = 0, followingCount = 0
     {
       section: 'notifications',
       label: 'Notifications',
+      shortLabel: 'Alerts',
       icon: 'Bell',
       badge: unreadCount > 0 ? unreadCount : '',
       active: activeKey === 'notifications',
       hrefFallback: ROUTES.studentSection('notifications'),
     },
-    { section: 'profile', label: 'My Profile', icon: 'User', active: activeKey === 'profile', hrefFallback: ROUTES.studentSection('profile') },
+    { section: 'profile', label: 'My Profile', shortLabel: 'Profile', icon: 'User', active: activeKey === 'profile', hrefFallback: ROUTES.studentSection('profile') },
   ];
 }
 
@@ -103,7 +106,7 @@ function StaticStars({ count }) {
 
 export default function StudentDashboardPage() {
   useDocumentTitle(
-    'Student Portal — EventHub DBU',
+    'Student Portal — UniConnect DBU',
     'Track your DBU event registrations, attendance history, QR tickets, and verified digital certificates.'
   );
 
@@ -567,7 +570,7 @@ export default function StudentDashboardPage() {
                           {nextEvent ? nextEvent.organizer : 'Debre Birhan University'}
                         </span>
                         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                          <button type="button" className="btn btn-gold btn-xs" onClick={() => setQrOnlyTicket(nextPass)}>
+                          <button type="button" className="btn btn-gold btn-xs" onClick={() => setInspectTicketId(nextPass.id)}>
                             <Icon name="QrCode" size={13} />
                             <span>View QR Code</span>
                           </button>
@@ -882,7 +885,7 @@ export default function StudentDashboardPage() {
               id="stu-explore-search"
               type="search"
               className="input"
-              style={{ flex: 1, minWidth: '14rem' }}
+              style={{ flex: 1, minWidth: 'min(100%, 14rem)' }}
               value={exploreSearch}
               onChange={(e) => setExploreSearch(e.target.value)}
               placeholder="Search event title, club, or venue..."
@@ -1192,7 +1195,7 @@ export default function StudentDashboardPage() {
               <input
                 id="stu-cert-code"
                 className="input mono"
-                style={{ flex: 1, minWidth: '14rem' }}
+                style={{ flex: 1, minWidth: 'min(100%, 14rem)' }}
                 value={certVerifyInput}
                 onChange={(e) => setCertVerifyInput(e.target.value)}
                 placeholder="Enter Certificate ID (e.g., CERT-DBU-2026-0914)"
@@ -1751,7 +1754,7 @@ export default function StudentDashboardPage() {
                 id="stu-new-pw"
                 type="password"
                 className="input"
-                style={{ flex: 1, minWidth: '14rem' }}
+                style={{ flex: 1, minWidth: 'min(100%, 14rem)' }}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Enter new password (min 6 chars)"

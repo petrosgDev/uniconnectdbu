@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import EventHubData from '../data/eventHubData.js';
 import { ROUTES } from '../config/routes.js';
@@ -12,6 +12,7 @@ import { useEventHub } from '../context/EventHubContext.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import PublicLayout from '../components/layout/PublicLayout.jsx';
 import EventCard from '../components/events/EventCard.jsx';
+import SocialPostCard from '../components/social/SocialPostCard.jsx';
 import CustomSelect from '../components/common/CustomSelect.jsx';
 import Icon from '../components/common/Icon.jsx';
 
@@ -22,13 +23,6 @@ const HERO_SLIDES = [
   { src: '/images/dbu-awards-stage.jpg', alt: 'Debre Birhan University official recognition ceremony' },
   { src: '/images/dbu-it-park.jpg', alt: 'Debre Birhan University technology collaboration session' },
 ];
-
-const HOW_STEP_ICONS = {
-  discover: 'Compass',
-  register: 'Ticket',
-  qr: 'QrCode',
-  certificate: 'Award',
-};
 
 const USER_EXPERIENCES = [
   {
@@ -106,13 +100,61 @@ function TestimonialCard({ item }) {
   );
 }
 
+function AnimatedCounter({ target, suffix = '', start = true }) {
+  const numericTarget = Math.max(0, Math.round(Number(target) || 0));
+  const [displayValue, setDisplayValue] = useState(0);
+  const currentRef = useRef(0);
+
+  useEffect(() => {
+    if (!start) return undefined;
+    const reduceMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) {
+      currentRef.current = numericTarget;
+      setDisplayValue(numericTarget);
+      return undefined;
+    }
+
+    const from = currentRef.current;
+    if (from === numericTarget) return undefined;
+    const duration = 1100;
+    let rafId = 0;
+    let startTime = null;
+
+    const tick = (now) => {
+      if (startTime === null) startTime = now;
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const next = Math.round(from + (numericTarget - from) * eased);
+      currentRef.current = next;
+      setDisplayValue(next);
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [numericTarget, start]);
+
+  return (
+    <>
+      {displayValue.toLocaleString('en-US')}
+      {suffix}
+    </>
+  );
+}
+
 export default function HomePage() {
   useDocumentTitle(
-    'EventHub DBU — Debre Birhan University Campus Event Platform',
+    'UniConnect DBU — Debre Birhan University Campus Event Platform',
     'Discover workshops, seminars, hackathons, cultural festivals, QR ticketing, and digital certificates at Debre Birhan University.'
   );
 
-  const { state, isAuthenticated } = useEventHub();
+  const { state, isAuthenticated, toggleLikeVendorPost } = useEventHub();
   const location = useLocation();
   const urlParams = useMemo(() => new URLSearchParams(location.search || ''), [location.search]);
   const [heroIndex, setHeroIndex] = useState(0);
@@ -122,6 +164,27 @@ export default function HomePage() {
   const [openWhyId, setOpenWhyId] = useState(EventHubData.PLATFORM_FEATURES[0]?.number || '01');
   const [openFaqId, setOpenFaqId] = useState(EventHubData.FAQ_ITEMS[0]?.id || '');
   const [showAllTestimonials, setShowAllTestimonials] = useState(false);
+  const [statsVisible, setStatsVisible] = useState(false);
+  const statsRef = useRef(null);
+
+  useEffect(() => {
+    const el = statsRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setStatsVisible(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setStatsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const p = new URLSearchParams(location.search || '');
@@ -196,10 +259,32 @@ export default function HomePage() {
     return `${ROUTES.auth}?${qs.toString()}`;
   };
 
-  const howSteps = EventHubData.HOW_IT_WORKS || [];
   const testimonials = EventHubData.CAMPUS_TESTIMONIALS || [];
   const visibleTestimonials = showAllTestimonials ? testimonials : testimonials.slice(0, 3);
   const platformFeatures = EventHubData.PLATFORM_FEATURES || [];
+  const visiblePosts = useMemo(
+    () => (Array.isArray(state.vendorPosts) ? state.vendorPosts.slice(0, 3) : []),
+    [state.vendorPosts]
+  );
+
+  const dynamicStats = useMemo(() => {
+    const regTotal = approvedEvents.reduce((sum, e) => sum + (Number(e.registeredCount) || 0), 0);
+    const studentsCount = regTotal > 0 ? regTotal : 1240;
+    const eventsCount = approvedEvents.length > 0 ? approvedEvents.length : 16;
+    const organizersCount = getAllVendorProfiles(state).length || 24;
+    const feedbacks = Array.isArray(state.studentFeedback) ? state.studentFeedback : [];
+    const avgRating = feedbacks.length
+      ? feedbacks.reduce((sum, f) => sum + (Number(f.rating) || 5), 0) / feedbacks.length
+      : 4.9;
+    const satisfactionPct = Math.min(100, Math.max(0, Math.round((avgRating / 5) * 100)));
+
+    return [
+      { label: 'Students', target: studentsCount, suffix: '+' },
+      { label: 'Events Hosted', target: eventsCount, suffix: '+' },
+      { label: 'Organizers', target: organizersCount, suffix: '+' },
+      { label: 'Satisfaction', target: satisfactionPct, suffix: '%' },
+    ];
+  }, [approvedEvents, state]);
 
   return (
     <PublicLayout activeKey="home" mainId="landing-unicef">
@@ -241,19 +326,21 @@ export default function HomePage() {
                 <Icon name="ArrowRight" size={16} />
               </Link>
               <Link to={ROUTES.register} className="btn btn-ghost-hero btn-lg">
-                Join EventHub
+                Join UniConnect
               </Link>
             </div>
           </div>
         </div>
 
         {/* 03 STATISTICS */}
-        <div id="statistics" aria-label="Platform statistics" className="hero-stats-bar">
+        <div id="statistics" ref={statsRef} aria-label="Platform statistics" className="hero-stats-bar">
           <div className="container">
             <div id="home-stats" className="stats-grid">
-              {EventHubData.PLATFORM_STATS.map((s) => (
+              {dynamicStats.map((s) => (
                 <div key={s.label} className="stat-item">
-                  <p className="stat-value">{s.value}</p>
+                  <p className="stat-value">
+                    <AnimatedCounter target={s.target} suffix={s.suffix} start={statsVisible} />
+                  </p>
                   <p className="stat-label">{s.label}</p>
                 </div>
               ))}
@@ -267,7 +354,6 @@ export default function HomePage() {
         <div className="container">
           <div className="section-header-row">
             <div className="section-header-copy">
-              <p className="kicker">{allCategories.length} Campus Disciplines</p>
               <h2 className="section-title">Explore by Category</h2>
               <p className="section-desc">
                 Browse artificial intelligence labs, robotics builds, business pitch nights, highland arts, and career expos across Debre Birhan University.
@@ -426,63 +512,12 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 06 HOW IT WORKS */}
-      <section id="how-it-works" className="section section-surface">
-        <div className="container">
-          <div className="section-header-row">
-            <div className="section-header-copy">
-              <p className="kicker">From Discovery to Verified Credential</p>
-              <h2 className="section-title">How EventHub Works</h2>
-              <p className="section-desc">
-                Register for campus events, scan in at the door, and collect verified certificates in four interactive steps.
-              </p>
-            </div>
-            <Link to={ROUTES.events} className="inline-gold-link">
-              <span>Get started</span>
-              <Icon name="ArrowRight" size={16} />
-            </Link>
-          </div>
-          <div id="home-how-flow" className="how-circle-flow">
-            <div className="how-circle-connector" aria-hidden="true"></div>
-            {howSteps.map((step, idx) => {
-              const stepIcon = HOW_STEP_ICONS[step.visualType] || 'Compass';
-              const stepHref =
-                step.visualType === 'discover'
-                  ? ROUTES.events
-                  : step.visualType === 'register'
-                    ? ROUTES.register
-                    : step.visualType === 'qr'
-                      ? gatedRegisterHref(ROUTES.tickets, 'student')
-                      : gatedRegisterHref(ROUTES.certificates, 'student');
-              return (
-                <Link key={step.step} to={stepHref} className="how-circle-step">
-                  <span className="how-circle-node-wrap">
-                    <span className="how-circle-badge">{step.step}</span>
-                    <span className="how-circle-ring" aria-hidden="true">
-                      <Icon name={stepIcon} size={28} />
-                    </span>
-                    {idx < howSteps.length - 1 ? (
-                      <span className="how-circle-arrow" aria-hidden="true">
-                        <Icon name="ArrowRight" size={14} />
-                      </span>
-                    ) : null}
-                  </span>
-                  <h3 className="how-circle-title">{step.title}</h3>
-                  <p className="how-circle-desc">{step.description}</p>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
       {/* 07 WHY EVENTHUB */}
       <section id="why-eventhub" className="section section-obsidian">
         <div className="container">
           <div className="faq-split">
             <div className="faq-intro">
-              <p className="kicker">Built for Campus Scale</p>
-              <h2 className="section-title faq-heading">Why EventHub?</h2>
+              <h2 className="section-title faq-heading">Why UniConnect?</h2>
               <p className="section-desc">
                 Purpose-built for Debre Birhan University students, student societies, and academic departments to move from discovery to verified credentials seamlessly.
               </p>
@@ -524,7 +559,6 @@ export default function HomePage() {
         <div className="container">
           <div className="section-header-row">
             <div className="section-header-copy">
-              <p className="kicker">Two Dedicated Portals</p>
               <h2 className="section-title">For Students &amp; Organizers</h2>
               <p className="section-desc">
                 Tailored workflows for DBU students discovering campus life and verified organizers hosting university events.
@@ -540,19 +574,18 @@ export default function HomePage() {
                 <article key={exp.id} className="dual-exp-card">
                   <div>
                     <div className="dual-exp-head">
-                      <span className="dual-exp-icon" aria-hidden="true">
-                        <Icon name={exp.icon} size={24} />
-                      </span>
                       <div>
-                        <p className="dual-exp-eyebrow">{exp.eyebrow}</p>
                         <h3 className="dual-exp-title">{exp.title}</h3>
                       </div>
+                      <span className="dual-exp-icon" aria-hidden="true">
+                        <Icon name={exp.icon} size={26} />
+                      </span>
                     </div>
                     <p className="dual-exp-desc">{exp.description}</p>
                     <ul className="dual-exp-list">
                       {exp.points.map((point) => (
                         <li key={point} className="dual-exp-item">
-                          <Icon name="CheckCircle2" size={16} className="dual-exp-check" />
+                          <span className="dual-exp-dot" aria-hidden="true">•</span>
                           <span>{point}</span>
                         </li>
                       ))}
@@ -560,11 +593,11 @@ export default function HomePage() {
                   </div>
 
                   <div className="dual-exp-actions">
-                    <Link to={primaryHref} className={idx === 0 ? 'btn btn-gold' : 'btn btn-outline'}>
+                    <Link to={primaryHref} className="dual-exp-link">
                       <span>{exp.primaryLabel}</span>
                       <Icon name="ArrowRight" size={15} />
                     </Link>
-                    <Link to={secondaryHref} className="inline-gold-link">
+                    <Link to={secondaryHref} className="dual-exp-link dual-exp-link--muted">
                       <span>{exp.secondaryLabel}</span>
                       <Icon name="ArrowRight" size={15} />
                     </Link>
@@ -576,12 +609,40 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* 08.5 CAMPUS POSTS */}
+      {visiblePosts.length ? (
+        <section id="home-posts" className="section section-obsidian">
+          <div className="container">
+            <div className="section-header-row section-header-row--compact">
+              <div className="section-header-copy">
+                <h2 className="section-title">Campus Posts</h2>
+              </div>
+              <Link to={ROUTES.posts} className="inline-gold-link">
+                <span>View all posts</span>
+                <Icon name="ArrowRight" size={16} />
+              </Link>
+            </div>
+
+            <div className="home-posts-grid">
+              {visiblePosts.map((post) => (
+                <SocialPostCard
+                  key={post.id}
+                  post={post}
+                  onToggleLike={toggleLikeVendorPost}
+                  defaultCommentsOpen={false}
+                  hideActions
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       {/* 09 TESTIMONIALS */}
-      <section id="testimonials" className="section section-obsidian">
+      <section id="testimonials" className="section section-surface">
         <div className="container">
           <div className="section-header-row">
             <div className="section-header-copy">
-              <p className="kicker">Campus Voices</p>
               <h2 className="section-title">Student &amp; Organizer Testimonies</h2>
               <p className="section-desc">
                 Real experiences from Debre Birhan University students, club presidents, and academic organizers.
@@ -615,11 +676,10 @@ export default function HomePage() {
       </section>
 
       {/* 10 FAQ */}
-      <section id="faq" className="section section-surface">
+      <section id="faq" className="section section-obsidian">
         <div className="container">
           <div className="faq-split">
             <div className="faq-intro">
-              <p className="kicker">Got Questions?</p>
               <h2 className="section-title faq-heading">Frequently Asked Questions</h2>
               <p className="section-desc">
                 Answers on campus registration, QR door passes, and hosting events with student clubs.

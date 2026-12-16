@@ -191,7 +191,7 @@ export default function DashboardLayout({
                 title="Open menu"
                 onClick={() => setMobileOpen(true)}
               >
-                <Icon name="PanelLeft" size={18} />
+                <Icon name="SquareMenu" size={20} />
               </button>
               <span className="dash-mobile-portal-title">{portalTitle}</span>
             </div>
@@ -224,6 +224,51 @@ export default function DashboardLayout({
           <main className="dash-content">
             <div className="dash-inner">{children}</div>
           </main>
+
+          {navItems.length > 0 ? (
+            <nav aria-label={`${portalTitle} mobile navigation`} className="dash-bottom-nav">
+              <div className="dash-bottom-nav-track">
+                {navItems.map((item) => {
+                  const showBadge =
+                    item.badge !== undefined &&
+                    item.badge !== null &&
+                    item.badge !== '' &&
+                    Number(item.badge) > 0;
+                  const itemCls = `dash-bottom-nav-item ${item.active ? 'active' : ''}`;
+                  const inner = (
+                    <>
+                      <span className="dash-bottom-nav-icon">
+                        <Icon name={item.icon} size={20} />
+                        {showBadge ? (
+                          <span className="dash-bottom-nav-badge">{Number(item.badge) > 99 ? '99+' : String(item.badge)}</span>
+                        ) : null}
+                      </span>
+                      <span className="dash-bottom-nav-label">{item.shortLabel || item.label}</span>
+                    </>
+                  );
+
+                  if (item.href) {
+                    return (
+                      <Link key={item.label} to={item.href} className={itemCls}>
+                        {inner}
+                      </Link>
+                    );
+                  }
+                  return (
+                    <button
+                      key={item.section || item.label}
+                      type="button"
+                      data-bottom-nav-section={item.section}
+                      className={itemCls}
+                      onClick={() => handleNavClick(item, false)}
+                    >
+                      {inner}
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
+          ) : null}
         </div>
       </div>
     </div>

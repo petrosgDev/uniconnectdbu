@@ -89,8 +89,22 @@ export default function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <p>© 2026 EventHub DBU · Debre Birhan University</p>
+          <p>© 2026 UniConnect DBU · Debre Birhan University</p>
           <p>Debre Birhan, Ethiopia</p>
+        </div>
+
+        <div className="footer-giant-brand">
+          <a
+            href="#top"
+            className="brand-giant-wordmark"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            aria-label="Back to top — EventHub DBU"
+          >
+            EventHub <span>DBU</span>
+          </a>
         </div>
       </div>
     </footer>

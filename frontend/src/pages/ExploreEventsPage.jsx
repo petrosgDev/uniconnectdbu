@@ -30,7 +30,7 @@ const SORT_OPTIONS = [
 
 export default function ExploreEventsPage() {
   useDocumentTitle(
-    'Explore Events — EventHub DBU',
+    'Explore Events — UniConnect DBU',
     'Search and filter workshops, hackathons, cultural festivals, and academic events at Debre Birhan University.'
   );
 

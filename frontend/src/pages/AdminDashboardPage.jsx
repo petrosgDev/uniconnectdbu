@@ -13,12 +13,12 @@ import { AdminStatusPill } from '../components/common/StatusBadge.jsx';
 import AdminBarChart from '../components/admin/AdminBarChart.jsx';
 
 const ADMIN_NAV = [
-  { section: 'overview', label: 'Overview', icon: 'LayoutDashboard' },
-  { section: 'events', label: 'All Events', icon: 'Calendar' },
-  { section: 'vendors', label: 'Vendors', icon: 'Building2' },
-  { section: 'venues', label: 'Venues', icon: 'MapPin' },
-  { section: 'students', label: 'Students', icon: 'Users' },
-  { section: 'reports', label: 'Reports', icon: 'BarChart3' },
+  { section: 'overview', label: 'Overview', shortLabel: 'Home', icon: 'LayoutDashboard' },
+  { section: 'events', label: 'All Events', shortLabel: 'Events', icon: 'Calendar' },
+  { section: 'vendors', label: 'Vendors', shortLabel: 'Vendors', icon: 'Building2' },
+  { section: 'venues', label: 'Venues', shortLabel: 'Venues', icon: 'MapPin' },
+  { section: 'students', label: 'Students', shortLabel: 'Students', icon: 'Users' },
+  { section: 'reports', label: 'Reports', shortLabel: 'Reports', icon: 'BarChart3' },
 ];
 
 const ANNOUNCEMENT_CATEGORIES = [
@@ -39,7 +39,7 @@ const ANNOUNCEMENT_TARGETS = [
 
 export default function AdminDashboardPage() {
   useDocumentTitle(
-    'Admin Governance — EventHub DBU',
+    'Admin Governance — UniConnect DBU',
     'Approve DBU student organizers, moderate campus events, and audit platform governance activity.'
   );
 

@@ -20,8 +20,8 @@ const SORT_OPTIONS = [
 
 export default function TicketsPage() {
   useDocumentTitle(
-    'My Tickets — EventHub DBU',
-    'Access your scannable EventHub DBU digital QR tickets for campus venue entry.'
+    'My Tickets — UniConnect DBU',
+    'Access your scannable UniConnect DBU digital QR tickets for campus venue entry.'
   );
 
   const { state, currentUser } = useEventHub();
@@ -143,8 +143,8 @@ export default function TicketsPage() {
         </div>
 
         <div className="pass-toolbar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, minWidth: '16rem' }}>
-            <div className="search-wrap" style={{ maxWidth: '24rem', flex: 1 }}>
+          <div className="pass-toolbar-controls">
+            <div className="search-wrap" style={{ maxWidth: '24rem', flex: '1 1 14rem', minWidth: 0 }}>
               <span className="search-icon">
                 <Icon name="Search" size={15} />
               </span>
@@ -192,7 +192,6 @@ export default function TicketsPage() {
             {list.map((t) => {
               const evt = (state.events || []).find((e) => e.id === t.eventId) || null;
               const imgSrc = normalizeImagePath(evt ? evt.image : 'images/dbu-campus-portico.jpg');
-              const isFlipped = flippedQrIds.has(t.id);
               const statusLabel =
                 t.status === 'checked_in' ? 'Checked In' : t.status === 'cancelled' ? 'Cancelled' : 'Confirmed';
               const statusPillClass =

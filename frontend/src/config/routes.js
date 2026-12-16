@@ -10,6 +10,7 @@ export function slugifyVendor(name) {
 export const ROUTES = {
   home: '/',
   events: '/events',
+  posts: '/posts',
   eventDetails: (id) => `/event-details?id=${encodeURIComponent(id)}`,
   vendorProfile: (nameOrSlug) => `/organizer/${encodeURIComponent(slugifyVendor(nameOrSlug))}`,
   auth: '/auth',

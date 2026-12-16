@@ -11,7 +11,7 @@ import { ORGANIZER_NAV_SECTIONS } from './OrganizerDashboardPage.jsx';
 
 export default function QrScannerPage() {
   useDocumentTitle(
-    'QR Ticket Scanner — EventHub DBU',
+    'QR Ticket Scanner — UniConnect DBU',
     'Select a Debre Birhan University event first, then verify student QR tickets or registered Ticket IDs at the door.'
   );
 
@@ -452,7 +452,7 @@ export default function QrScannerPage() {
                     id="scanner-ticket-id"
                     type="text"
                     className="input"
-                    style={{ flex: 1, minWidth: '14rem' }}
+                    style={{ flex: 1, minWidth: 'min(100%, 14rem)' }}
                     value={ticketCode}
                     onChange={(e) => setTicketCode(e.target.value)}
                     placeholder="Enter registered Ticket ID (e.g., DBU-2026-4819)"

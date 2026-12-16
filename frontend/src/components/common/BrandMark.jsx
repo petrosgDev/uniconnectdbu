@@ -4,7 +4,7 @@ import { BRAND_LOGO_SRC, ROUTES } from '../../config/routes.js';
 export default function BrandMark({ extraClass = '' }) {
   const cls = ['brand-wordmark', extraClass].filter(Boolean).join(' ');
   return (
-    <Link to={ROUTES.home} className={cls} aria-label="EventHub DBU — Debre Birhan University Home">
+    <Link to={ROUTES.home} className={cls} aria-label="UniConnect DBU — Debre Birhan University Home">
       <img
         src={BRAND_LOGO_SRC}
         alt="Debre Birhan University crest"
@@ -12,7 +12,7 @@ export default function BrandMark({ extraClass = '' }) {
         referrerPolicy="no-referrer"
       />
       <span className="brand-wordmark-text">
-        EventHub <span>DBU</span>
+        UniConnect <span>DBU</span>
       </span>
     </Link>
   );

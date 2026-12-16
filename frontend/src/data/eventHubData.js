@@ -107,7 +107,7 @@ const EventHubData = {
   ],
 
   STUDENT_TESTIMONIALS: [
-    { id: 'test-1', quote: 'EventHub made it so easy to find and register for the AI workshop. The QR check-in was instant!', name: 'Abebe Kebede', department: 'Computer Science, DBU', context: 'Attended Autonomous Robotics & AI Labs' },
+    { id: 'test-1', quote: 'UniConnect made it so easy to find and register for the AI workshop. The QR check-in was instant!', name: 'Abebe Kebede', department: 'Computer Science, DBU', context: 'Attended Autonomous Robotics & AI Labs' },
     { id: 'test-2', quote: 'As an organizer, the analytics dashboard gives me real-time insights into my event performance.', name: 'Sara Mohammed', department: 'Business Administration, DBU', context: 'Organizer · DBU Founders & Venture Hub' },
     { id: 'test-3', quote: 'Signing in with my Microsoft university email and getting my digital QR pass for the Hackathon took less than ten seconds.', name: 'Daniel Bekele', department: 'Software Engineering, DBU', context: 'Participant · 36-Hour FinTech Hackathon' },
 

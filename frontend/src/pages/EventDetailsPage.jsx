@@ -34,7 +34,7 @@ export default function EventDetailsPage() {
   const [detailReviewStatus, setDetailReviewStatus] = useState(null);
 
   useDocumentTitle(
-    event ? `${event.title} — EventHub DBU` : 'Event Details — EventHub DBU',
+    event ? `${event.title} — UniConnect DBU` : 'Event Details — UniConnect DBU',
     'View event schedule, seat availability, organizer details, and register for a QR ticket at Debre Birhan University.'
   );
 

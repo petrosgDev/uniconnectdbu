@@ -11,7 +11,7 @@ import { ORGANIZER_NAV_SECTIONS } from './OrganizerDashboardPage.jsx';
 
 export default function CreateEventPage() {
   useDocumentTitle(
-    'Create Event — EventHub DBU',
+    'Create Event — UniConnect DBU',
     'Publish and preview a new campus event at Debre Birhan University.'
   );
 

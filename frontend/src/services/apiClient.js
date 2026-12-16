@@ -589,7 +589,7 @@ export function buildCertificateSvg(cert) {
   <rect width="1200" height="800" fill="#090909"/>
   <rect x="36" y="36" width="1128" height="728" fill="#111111" stroke="${safe(accent)}" stroke-width="2"/>
   <rect x="52" y="52" width="1096" height="696" fill="none" stroke="#292929" stroke-width="1"/>
-  <text x="600" y="135" fill="${safe(accentBright)}" font-family="sans-serif" font-size="16" letter-spacing="4" text-anchor="middle">DEBRE BIRHAN UNIVERSITY · EVENTHUB DBU</text>
+  <text x="600" y="135" fill="${safe(accentBright)}" font-family="sans-serif" font-size="16" letter-spacing="4" text-anchor="middle">DEBRE BIRHAN UNIVERSITY · UNICONNECT DBU</text>
   <text x="600" y="210" fill="#FFFFFF" font-family="sans-serif" font-size="42" font-weight="600" text-anchor="middle">${safe(cert.title)}</text>
   <text x="600" y="280" fill="#A1A1AA" font-family="sans-serif" font-size="18" text-anchor="middle">This officially certifies that</text>
   <text x="600" y="355" fill="${safe(accentBright)}" font-family="sans-serif" font-size="48" font-weight="600" text-anchor="middle">${safe(cert.recipientName)}</text>
@@ -1105,7 +1105,7 @@ export async function scanTicket(rawTicketId, expectedEventId = null) {
           recipientName: found.studentName,
           recipientDepartment: `${found.studentDepartment}, DBU`,
           issueDate: new Date().toISOString().slice(0, 10),
-          issuer: 'EventHub DBU · Verified Attendance',
+          issuer: 'UniConnect DBU · Verified Attendance',
           verificationStatus: 'verified',
           hoursCompleted: 4,
         });

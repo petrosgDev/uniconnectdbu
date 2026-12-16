@@ -62,7 +62,7 @@ export default function PassInspectorModal({ ticketId, onClose, onUpdated }) {
           <div className="qr-pass-head-inner" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', minWidth: 0 }}>
               <span className="font-display" style={{ fontSize: '1rem', fontWeight: 600 }}>
-                EventHub <span className="text-gold">DBU</span> · Pass
+                UniConnect <span className="text-gold">DBU</span> · Pass
               </span>
               <span className={`pass-status-pill ${statusPillClass}`}>{statusLabel}</span>
             </div>
@@ -175,30 +175,30 @@ export default function PassInspectorModal({ ticketId, onClose, onUpdated }) {
               <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginTop: '0.2rem' }}>{t.eventTitle}</h3>
             </div>
 
-            <dl style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem', margin: 0, padding: 0 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+            <dl className="pass-inspector-dl" style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem', margin: 0, padding: 0 }}>
+              <div className="pass-inspector-row">
                 <dt className="text-muted">Attendee</dt>
-                <dd style={{ fontWeight: 600 }}>{t.studentName}</dd>
+                <dd>{t.studentName}</dd>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
-                <dt className="text-muted">Student ID & Dept</dt>
-                <dd style={{ fontWeight: 600 }}>{user.studentIdNumber || t.studentId || 'DBU'} · {t.studentDepartment}</dd>
+              <div className="pass-inspector-row">
+                <dt className="text-muted">Student ID &amp; Dept</dt>
+                <dd>{user.studentIdNumber || t.studentId || 'DBU'} · {t.studentDepartment}</dd>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
-                <dt className="text-muted">Date & Time</dt>
-                <dd style={{ fontWeight: 600 }}>{formatEventDate(t.eventDate)} · {t.eventTime}</dd>
+              <div className="pass-inspector-row">
+                <dt className="text-muted">Date &amp; Time</dt>
+                <dd>{formatEventDate(t.eventDate)} · {t.eventTime}</dd>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+              <div className="pass-inspector-row">
                 <dt className="text-muted">Venue</dt>
-                <dd style={{ fontWeight: 600 }}>{t.venue}</dd>
+                <dd>{t.venue}</dd>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+              <div className="pass-inspector-row">
                 <dt className="text-muted">Admission</dt>
-                <dd style={{ fontWeight: 600 }}>{passTier}</dd>
+                <dd>{passTier}</dd>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+              <div className="pass-inspector-row">
                 <dt className="text-muted">Issued On</dt>
-                <dd style={{ fontWeight: 600 }}>{formatIsoTimestamp(t.issuedAt)}</dd>
+                <dd>{formatIsoTimestamp(t.issuedAt)}</dd>
               </div>
             </dl>
           </div>

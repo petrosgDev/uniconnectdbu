@@ -10,8 +10,8 @@ import Icon from '../components/common/Icon.jsx';
 
 export default function AuthPage() {
   useDocumentTitle(
-    'Sign In / Register — EventHub DBU',
-    'Sign in or create your Debre Birhan University EventHub account for QR tickets, certificates, and event management.'
+    'Sign In / Register — UniConnect DBU',
+    'Sign in or create your Debre Birhan University UniConnect account for QR tickets, certificates, and event management.'
   );
 
   const {
@@ -102,7 +102,7 @@ export default function AuthPage() {
         ? mode === 'register'
           ? 'Create your DBU account to continue.'
           : 'Sign in with your DBU account to continue.'
-        : 'EventHub DBU · Debre Birhan University';
+        : 'UniConnect DBU · Debre Birhan University';
 
   const handleSubmit = async (e) => {
     e.preventDefault();

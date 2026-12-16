@@ -2,6 +2,7 @@ const PATHS = {
   ArrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   ArrowLeft: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
   Menu: '<line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>',
+  SquareMenu: '<rect width="18" height="18" x="3" y="3" rx="4"/><path d="M8 8.5h8"/><path d="M8 12h8"/><path d="M8 15.5h8"/>',
   X: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   Plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
   Search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',

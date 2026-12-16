@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { ROUTES } from '../../config/routes.js';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ROUTES, slugifyVendor } from '../../config/routes.js';
 import { getUserInitials, normalizeImagePath } from '../../services/apiClient.js';
 import { useEventHub } from '../../context/EventHubContext.jsx';
 import Icon from '../common/Icon.jsx';
@@ -12,25 +12,45 @@ export default function SocialPostCard({
   canDelete = false,
   verified = true,
   defaultCommentsOpen = true,
+  hideActions = false,
 }) {
-  const { currentUser, isAuthenticated, addPostComment, deletePostComment, toggleFavorite, state } = useEventHub();
-  const isFavPost = (state.favorites?.posts || []).includes(post.id);
+  const {
+    currentUser,
+    isAuthenticated,
+    addPostComment,
+    deletePostComment,
+    toggleFavorite,
+    toggleFollowVendor,
+    state,
+  } = useEventHub();
+  const navigate = useNavigate();
   const location = useLocation();
+  const vendorSlug = post ? post.vendorSlug || slugifyVendor(post.organizationName) : '';
+  const isFavPost = isAuthenticated && (state.favorites?.posts || []).includes(post?.id);
+  const isFollowing =
+    isAuthenticated && Boolean(vendorSlug) && Array.isArray(state.followedVendors) && state.followedVendors.includes(vendorSlug);
+  const isLiked = isAuthenticated && Boolean(post?.isLiked);
   const [commentsOpen, setCommentsOpen] = useState(defaultCommentsOpen);
   const [commentText, setCommentText] = useState('');
   const [commentError, setCommentError] = useState('');
   const [showAllComments, setShowAllComments] = useState(false);
-  const [isFollowing, setIsFollowing] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
 
-  if (!post || dismissed) return null;
-  const profileUrl = ROUTES.vendorProfile(post.vendorSlug || post.organizationName);
+  if (!post) return null;
+  const profileUrl = ROUTES.vendorProfile(vendorSlug || post.organizationName);
   const comments = Array.isArray(post.comments) ? post.comments : [];
   const commentsCount = post.commentsCount ?? comments.length;
   const visibleComments = showAllComments ? comments : comments.slice(-3);
   const hiddenCount = Math.max(0, comments.length - visibleComments.length);
   const authNextUrl = `${ROUTES.auth}?next=${encodeURIComponent(location.pathname + (location.search || ''))}`;
   const currentEmailLower = (currentUser?.email || '').trim().toLowerCase();
+
+  const requireAuth = () => {
+    if (!isAuthenticated) {
+      navigate(authNextUrl);
+      return false;
+    }
+    return true;
+  };
 
   const handleCommentSubmit = (e) => {
     e.preventDefault();
@@ -82,26 +102,14 @@ export default function SocialPostCard({
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
           <button
             type="button"
-            className={`btn ${isFollowing ? 'btn-outline' : 'btn-outline'} btn-xs`}
+            className="btn btn-outline btn-xs"
             style={{ borderRadius: '9999px', fontWeight: 600, padding: '0.3rem 0.8rem', fontSize: '0.8125rem' }}
-            onClick={() => setIsFollowing((prev) => !prev)}
+            onClick={() => {
+              if (!requireAuth()) return;
+              if (vendorSlug) toggleFollowVendor(vendorSlug);
+            }}
           >
             {isFollowing ? 'Following' : '+ Follow'}
-          </button>
-          <button
-            type="button"
-            aria-label="More options"
-            style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', padding: '0.25rem' }}
-          >
-            <Icon name="MoreHorizontal" size={16} />
-          </button>
-          <button
-            type="button"
-            aria-label="Dismiss post"
-            style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', padding: '0.25rem' }}
-            onClick={() => setDismissed(true)}
-          >
-            <Icon name="X" size={16} />
           </button>
         </div>
       </div>
@@ -143,80 +151,93 @@ export default function SocialPostCard({
         </Link>
       ) : null}
 
-      {/* LinkedIn Reactions & Counts Summary Bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.35rem 0.25rem 0.5rem 0.25rem', fontSize: '0.8125rem', color: 'var(--muted)', borderBottom: '1px solid var(--hairline)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-          <span style={{ display: 'inline-flex', fontSize: '0.85rem' }}>👍 👏 ❤️</span>
-          <span style={{ fontWeight: 600, color: 'var(--ink-soft)' }}>{likesTotal}</span>
-        </div>
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
-          <span>{commentsCount} comments</span>
-          <span>{repostsTotal} reposts</span>
-        </div>
-      </div>
+      {/* LinkedIn Reactions & Counts Summary Bar + Action Buttons */}
+      {!hideActions ? (
+        <>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.35rem 0.25rem 0.5rem 0.25rem', fontSize: '0.8125rem', color: 'var(--muted)', borderBottom: '1px solid var(--hairline)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <span style={{ display: 'inline-flex', fontSize: '0.85rem' }}>👍 👏 ❤️</span>
+              <span style={{ fontWeight: 600, color: 'var(--ink-soft)' }}>{likesTotal}</span>
+            </div>
+            <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <span>{commentsCount} comments</span>
+              <span>{repostsTotal} reposts</span>
+            </div>
+          </div>
 
-      {/* LinkedIn Action Buttons Row */}
-      <div className="social-post-actions" style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', padding: '0.25rem 0' }}>
-        <button
-          type="button"
-          className={`social-like-btn ${post.isLiked ? 'is-liked' : ''}`}
-          aria-pressed={Boolean(post.isLiked)}
-          onClick={() => onToggleLike && onToggleLike(post.id)}
-          style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem 0.75rem', fontWeight: 600, fontSize: '0.875rem', color: post.isLiked ? 'var(--gold)' : 'var(--muted)', borderRadius: 'var(--radius-sm)' }}
-        >
-          <Icon name="ThumbsUp" size={17} />
-          <span>Like</span>
-        </button>
+          <div className="social-post-actions" style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', padding: '0.25rem 0' }}>
+            <button
+              type="button"
+              className={`social-like-btn ${isLiked ? 'is-liked' : ''}`}
+              aria-pressed={isLiked}
+              onClick={() => {
+                if (!requireAuth()) return;
+                if (onToggleLike) onToggleLike(post.id);
+              }}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem 0.75rem', fontWeight: 600, fontSize: '0.875rem', color: isLiked ? 'var(--gold)' : 'var(--muted)', borderRadius: 'var(--radius-sm)' }}
+            >
+              <Icon name="ThumbsUp" size={17} />
+              <span>Like</span>
+            </button>
 
-        <button
-          type="button"
-          className={`social-comment-btn ${commentsOpen ? 'is-active' : ''}`}
-          aria-expanded={commentsOpen}
-          onClick={() => setCommentsOpen((prev) => !prev)}
-          style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem 0.75rem', fontWeight: 600, fontSize: '0.875rem', color: 'var(--muted)', borderRadius: 'var(--radius-sm)' }}
-        >
-          <Icon name="MessageSquare" size={17} />
-          <span>Comment</span>
-        </button>
+            <button
+              type="button"
+              className={`social-comment-btn ${commentsOpen ? 'is-active' : ''}`}
+              aria-expanded={commentsOpen}
+              onClick={() => {
+                if (!requireAuth()) return;
+                setCommentsOpen((prev) => !prev);
+              }}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem 0.75rem', fontWeight: 600, fontSize: '0.875rem', color: 'var(--muted)', borderRadius: 'var(--radius-sm)' }}
+            >
+              <Icon name="MessageSquare" size={17} />
+              <span>Comment</span>
+            </button>
 
+            <button
+              type="button"
+              className="social-send-btn"
+              onClick={() => {
+                if (!requireAuth()) return;
+                alert('Post link copied to clipboard!');
+              }}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem 0.75rem', fontWeight: 600, fontSize: '0.875rem', color: 'var(--muted)', borderRadius: 'var(--radius-sm)' }}
+            >
+              <Icon name="Send" size={17} />
+              <span>Send</span>
+            </button>
 
+            <button
+              type="button"
+              className="social-fav-btn"
+              onClick={() => {
+                if (!requireAuth()) return;
+                toggleFavorite('posts', post.id);
+              }}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem 0.75rem', fontWeight: 600, fontSize: '0.875rem', color: isFavPost ? 'var(--gold)' : 'var(--muted)', borderRadius: 'var(--radius-sm)' }}
+              title={isFavPost ? 'Remove from favorites' : 'Save to favorites'}
+            >
+              <Icon name="Heart" size={17} fill={isFavPost ? 'currentColor' : 'none'} />
+              <span>{isFavPost ? 'Saved' : 'Favorite'}</span>
+            </button>
 
-        <button
-          type="button"
-          className="social-send-btn"
-          onClick={() => alert('Post link copied to clipboard!')}
-          style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem 0.75rem', fontWeight: 600, fontSize: '0.875rem', color: 'var(--muted)', borderRadius: 'var(--radius-sm)' }}
-        >
-          <Icon name="Send" size={17} />
-          <span>Send</span>
-        </button>
-
-        <button
-          type="button"
-          className="social-fav-btn"
-          onClick={() => toggleFavorite('posts', post.id)}
-          style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem 0.75rem', fontWeight: 600, fontSize: '0.875rem', color: isFavPost ? 'var(--gold)' : 'var(--muted)', borderRadius: 'var(--radius-sm)' }}
-          title={isFavPost ? 'Remove from favorites' : 'Save to favorites'}
-        >
-          <Icon name="Heart" size={17} fill={isFavPost ? 'currentColor' : 'none'} />
-          <span>{isFavPost ? 'Saved' : 'Favorite'}</span>
-        </button>
-
-        {canDelete && onDelete ? (
-          <button
-            type="button"
-            className="btn btn-outline btn-xs"
-            onClick={() => onDelete(post.id)}
-            style={{ borderRadius: 'var(--radius-sm)' }}
-          >
-            <Icon name="Trash2" size={13} />
-            <span>Delete</span>
-          </button>
-        ) : null}
-      </div>
+            {canDelete && onDelete ? (
+              <button
+                type="button"
+                className="btn btn-outline btn-xs"
+                onClick={() => onDelete(post.id)}
+                style={{ borderRadius: 'var(--radius-sm)' }}
+              >
+                <Icon name="Trash2" size={13} />
+                <span>Delete</span>
+              </button>
+            ) : null}
+          </div>
+        </>
+      ) : null}
 
       {/* Comments Section */}
-      {commentsOpen ? (
+      {!hideActions && commentsOpen ? (
         <div className="social-comments-box" style={{ marginTop: '0.5rem', paddingTop: '0.75rem', borderTop: '1px solid var(--hairline)' }}>
           {hiddenCount > 0 ? (
             <button

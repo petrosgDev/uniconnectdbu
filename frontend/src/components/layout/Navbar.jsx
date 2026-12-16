@@ -146,10 +146,6 @@ export default function Navbar({ activeKey = '' }) {
         <div className="navbar-org-inner unicef-brand-inner">
           <div className="unicef-brand-cluster">
             <BrandMark extraClass="unicef-brand-mark" />
-            <span className="unicef-brand-sep" aria-hidden="true"></span>
-            <Link to={ROUTES.home} className="unicef-brand-tagline">
-              DEBRE BIRHAN UNIVERSITY
-            </Link>
           </div>
 
           <div className="unicef-brand-actions">
@@ -234,7 +230,7 @@ export default function Navbar({ activeKey = '' }) {
               Find my tickets
             </Link>
 
-            <Link to={ROUTES.studentSection('posts')} className={`unicef-nav-link ${activeKey === 'posts' ? 'active' : ''}`}>
+            <Link to={ROUTES.posts} className={`unicef-nav-link ${activeKey === 'posts' ? 'active' : ''}`}>
               Posts
             </Link>
 
@@ -396,7 +392,7 @@ export default function Navbar({ activeKey = '' }) {
           <Link to={ticketsHref} className="mobile-drawer-link">
             Find my tickets
           </Link>
-          <Link to={ROUTES.studentSection('posts')} className="mobile-drawer-link">
+          <Link to={ROUTES.posts} className="mobile-drawer-link">
             Posts
           </Link>
           <Link to={`${ROUTES.home}#why-eventhub`} className="mobile-drawer-link">

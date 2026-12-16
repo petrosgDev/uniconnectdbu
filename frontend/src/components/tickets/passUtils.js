@@ -70,7 +70,7 @@ export function buildPassSvgString(ticket, evt, user) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="440" viewBox="0 0 840 440">
   <rect width="840" height="440" rx="16" fill="#0C0B09"/>
   <rect x="16" y="16" width="808" height="408" rx="12" fill="#161411" stroke="${esc(accentStroke)}" stroke-width="1.5"/>
-  <text x="44" y="56" fill="${esc(accentText)}" font-family="sans-serif" font-size="13" font-weight="700" letter-spacing="2">EVENTHUB DBU · DIGITAL CAMPUS PASS</text>
+  <text x="44" y="56" fill="${esc(accentText)}" font-family="sans-serif" font-size="13" font-weight="700" letter-spacing="2">UNICONNECT DBU · DIGITAL CAMPUS PASS</text>
   <text x="44" y="96" fill="#F8F8F6" font-family="sans-serif" font-size="24" font-weight="700">${esc(ticket.eventTitle)}</text>
   <text x="44" y="124" fill="#9D9A93" font-family="sans-serif" font-size="14">${esc(ticket.eventCategory)} · ${esc(tierText)}</text>
   <line x1="44" y1="146" x2="540" y2="146" stroke="#2D2A24" stroke-width="1"/>
@@ -147,7 +147,7 @@ export function downloadCalendarIcs(ticket, evt) {
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//EventHub DBU//Campus Pass//EN',
+    'PRODID:-//UniConnect DBU//Campus Pass//EN',
     'BEGIN:VEVENT',
     `UID:${ticket.id}@eventhub.dbu.edu.et`,
     `DTSTAMP:${cleanDate}T080000Z`,

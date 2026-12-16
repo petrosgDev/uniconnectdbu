@@ -29,14 +29,14 @@ import UploadThingEvidenceBox from '../components/organizer/UploadThingEvidenceB
 import SocialPostCard from '../components/social/SocialPostCard.jsx';
 
 export const ORGANIZER_NAV_SECTIONS = [
-  { section: 'overview', label: 'Event Studio', icon: 'LayoutDashboard' },
-  { section: 'create-event', label: 'Create Event', icon: 'PlusCircle' },
-  { section: 'manage-events', label: 'Manage Events', icon: 'Calendar' },
-  { section: 'posts', label: 'Social Posts', icon: 'MessageSquare' },
-  { section: 'followers', label: 'Followers', icon: 'Users' },
-  { href: ROUTES.scanner, label: 'QR Scanner', icon: 'ScanLine', key: 'scanner' },
-  { section: 'analytics', label: 'Analytics', icon: 'BarChart3' },
-  { section: 'profile', label: 'My Profile', icon: 'User' },
+  { section: 'overview', label: 'Event Studio', shortLabel: 'Studio', icon: 'LayoutDashboard' },
+  { section: 'create-event', label: 'Create Event', shortLabel: 'Create', icon: 'PlusCircle' },
+  { section: 'manage-events', label: 'Manage Events', shortLabel: 'Events', icon: 'Calendar' },
+  { section: 'posts', label: 'Social Posts', shortLabel: 'Posts', icon: 'MessageSquare' },
+  { section: 'followers', label: 'Followers', shortLabel: 'Followers', icon: 'Users' },
+  { href: ROUTES.scanner, label: 'QR Scanner', shortLabel: 'Scanner', icon: 'ScanLine', key: 'scanner' },
+  { section: 'analytics', label: 'Analytics', shortLabel: 'Stats', icon: 'BarChart3' },
+  { section: 'profile', label: 'My Profile', shortLabel: 'Profile', icon: 'User' },
 ];
 
 const LEGACY_MAP = {
@@ -52,7 +52,7 @@ const LEGACY_MAP = {
 
 export default function OrganizerDashboardPage() {
   useDocumentTitle(
-    'Organizer Studio — EventHub DBU',
+    'Organizer Studio — UniConnect DBU',
     'Debre Birhan University Organizer Studio for clubs, associations, sponsors, and service vendors.'
   );
 
@@ -614,7 +614,7 @@ export default function OrganizerDashboardPage() {
                   </button>
                 ))}
               </div>
-              <div style={{ minWidth: '16rem', flex: '0 1 20rem' }}>
+              <div style={{ minWidth: 'min(100%, 16rem)', flex: '0 1 20rem' }}>
                 <input
                   id="mgr-event-search"
                   type="search"

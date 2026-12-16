@@ -8,6 +8,7 @@ import HomePage from './pages/HomePage.jsx';
 import ExploreEventsPage from './pages/ExploreEventsPage.jsx';
 import EventDetailsPage from './pages/EventDetailsPage.jsx';
 import VendorProfilePage from './pages/VendorProfilePage.jsx';
+import PostsPage from './pages/PostsPage.jsx';
 import AuthPage from './pages/AuthPage.jsx';
 
 const StudentDashboardPage = lazy(() => import('./pages/StudentDashboardPage.jsx'));
@@ -56,6 +57,9 @@ export default function App() {
             <Route path="/organizers" element={<VendorProfilePage />} />
             <Route path="/organizer" element={<VendorProfilePage />} />
             <Route path="/organizer/:slug" element={<VendorProfilePage />} />
+
+            <Route path="/posts" element={<PostsPage />} />
+            <Route path="/posts.html" element={<PostsPage />} />
 
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/auth.html" element={<AuthPage />} />

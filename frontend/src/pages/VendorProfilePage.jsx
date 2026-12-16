@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import EventHubData from '../data/eventHubData.js';
 import { ROUTES } from '../config/routes.js';
 import {
@@ -19,8 +19,9 @@ import Icon from '../components/common/Icon.jsx';
 export default function VendorProfilePage() {
   const { slug } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const params = useMemo(() => new URLSearchParams(location.search || ''), [location.search]);
-  const { state, currentUser, toggleFollowVendor, toggleLikeVendorPost } = useEventHub();
+  const { state, currentUser, isAuthenticated, toggleFollowVendor, toggleLikeVendorPost } = useEventHub();
   const [activeTab, setActiveTab] = useState('posts');
   const [directoryQuery, setDirectoryQuery] = useState(params.get('search') || params.get('q') || '');
   const [campusFilter, setCampusFilter] = useState(params.get('campus') || params.get('location') || 'All');
@@ -52,7 +53,7 @@ export default function VendorProfilePage() {
   );
 
   useDocumentTitle(
-    vendor ? `${vendor.organizationName} — EventHub DBU` : 'Organizers & Clubs — EventHub DBU',
+    vendor ? `${vendor.organizationName} — UniConnect DBU` : 'Organizers & Clubs — UniConnect DBU',
     vendor
       ? `${vendor.tagline || vendor.description}`
       : 'Search verified clubs, academic departments, and event organizers across Debre Birhan University.'
@@ -257,11 +258,17 @@ export default function VendorProfilePage() {
                 <button
                   type="button"
                   id="follow-vendor-btn"
-                  className={`btn btn-sm ${vendor.isFollowed ? 'btn-outline' : 'btn-gold'}`}
-                  onClick={() => toggleFollowVendor(vendor.slug)}
+                  className={`btn btn-sm ${isAuthenticated && vendor.isFollowed ? 'btn-outline' : 'btn-gold'}`}
+                  onClick={() => {
+                    if (!isAuthenticated) {
+                      navigate(`${ROUTES.auth}?next=${encodeURIComponent(location.pathname + (location.search || ''))}`);
+                      return;
+                    }
+                    toggleFollowVendor(vendor.slug);
+                  }}
                 >
-                  <Icon name={vendor.isFollowed ? 'Check' : 'UserPlus'} size={15} />
-                  <span>{vendor.isFollowed ? 'Following' : 'Follow'}</span>
+                  <Icon name={isAuthenticated && vendor.isFollowed ? 'Check' : 'UserPlus'} size={15} />
+                  <span>{isAuthenticated && vendor.isFollowed ? 'Following' : 'Follow'}</span>
                 </button>
                 <button
                   type="button"

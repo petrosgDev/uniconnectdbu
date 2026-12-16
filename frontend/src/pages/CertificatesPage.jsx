@@ -9,7 +9,7 @@ import { buildStudentNav } from './StudentDashboardPage.jsx';
 
 export default function CertificatesPage() {
   useDocumentTitle(
-    'Certificates — EventHub DBU',
+    'Certificates — UniConnect DBU',
     'Preview, verify, and download official Debre Birhan University digital participation certificates.'
   );
 
