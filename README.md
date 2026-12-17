@@ -60,3 +60,9 @@ mvn -pl application spring-boot:run
 ```
 
 API health check: `http://localhost:8080/api/health`.
+
+## Member onboarding
+
+Authenticated members can load and save onboarding progress through `GET /api/onboarding` and `PATCH /api/onboarding`. The API persists profile details, academic information, interests, event and post preferences, followed DBU organizations, notification preferences, and completion state with the account. Student and organizer fields are allowlisted by role; account role and organizer approval status remain server-managed.
+
+The Spring Boot API stores onboarding data with the JPA user account and preference collections. The standalone Node server exposes the same onboarding routes using its existing in-memory account store; use the Spring Boot backend when data must survive a server restart.

@@ -109,11 +109,65 @@ CREATE TABLE IF NOT EXISTS user_accounts (
     account_group VARCHAR(255) DEFAULT 'user',
     department VARCHAR(255) DEFAULT 'Computer Science',
     student_id_number VARCHAR(255),
-    avatar_url VARCHAR(255),
+    username VARCHAR(30),
+    bio VARCHAR(280),
+    phone VARCHAR(40),
+    gender VARCHAR(40),
+    college VARCHAR(200),
+    campus VARCHAR(120),
+    year_level VARCHAR(80),
+    avatar_url TEXT,
+    organization_name VARCHAR(160),
+    organization_description VARCHAR(500),
+    organization_category VARCHAR(100),
+    organization_logo_url TEXT,
+    contact_phone VARCHAR(40),
+    contact_email VARCHAR(254),
+    vendor_subtype VARCHAR(40),
+    verification_status VARCHAR(40),
+    onboarding_step INTEGER NOT NULL DEFAULT 0,
+    onboarding_completed BOOLEAN NOT NULL DEFAULT FALSE,
+    profile_completion INTEGER NOT NULL DEFAULT 0,
     auth_provider VARCHAR(255) DEFAULT 'clerk',
     password_hash VARCHAR(255),
     created_at VARCHAR(255),
     last_login_at VARCHAR(255)
+);
+
+CREATE TABLE IF NOT EXISTS user_interests (
+    user_id VARCHAR(255) NOT NULL,
+    interest VARCHAR(100),
+    CONSTRAINT fk_user_interests_user FOREIGN KEY (user_id) REFERENCES user_accounts (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS user_event_preferences (
+    user_id VARCHAR(255) NOT NULL,
+    preference VARCHAR(100),
+    CONSTRAINT fk_user_event_preferences_user FOREIGN KEY (user_id) REFERENCES user_accounts (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS user_followed_organizations (
+    user_id VARCHAR(255) NOT NULL,
+    organization_id VARCHAR(160),
+    CONSTRAINT fk_user_followed_organizations_user FOREIGN KEY (user_id) REFERENCES user_accounts (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS user_post_preferences (
+    user_id VARCHAR(255) NOT NULL,
+    preference VARCHAR(100),
+    CONSTRAINT fk_user_post_preferences_user FOREIGN KEY (user_id) REFERENCES user_accounts (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS user_notification_preferences (
+    user_id VARCHAR(255) NOT NULL,
+    preference VARCHAR(100),
+    CONSTRAINT fk_user_notification_preferences_user FOREIGN KEY (user_id) REFERENCES user_accounts (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS user_vendor_services (
+    user_id VARCHAR(255) NOT NULL,
+    service VARCHAR(100),
+    CONSTRAINT fk_user_vendor_services_user FOREIGN KEY (user_id) REFERENCES user_accounts (id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS idx_tickets_event_email ON tickets (event_id, student_email);

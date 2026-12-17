@@ -9,6 +9,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -18,6 +20,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api")
 public class EventHubController {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(EventHubController.class);
 
     private final EventHubService service;
     private final UploadThingService uploadThingService;
@@ -249,6 +253,58 @@ public class EventHubController {
         return clerkAuthService.getAllUsers();
     }
 
+    @PostMapping("/auth/logout")
+    public Map<String, Object> logout(
+            @RequestHeader(value = "Authorization", required = false) String authorizationHeader) {
+        clerkAuthService.revokeLocalSession(authorizationHeader);
+        return Map.of("ok", true);
+    }
+
+    @GetMapping("/onboarding")
+    public ResponseEntity<Map<String, Object>> getOnboardingProfile(
+            @RequestHeader(value = "Authorization", required = false) String authorizationHeader) {
+        try {
+            UserAccount user = clerkAuthService.getAuthenticatedAccount(authorizationHeader);
+            if ("admin".equals(user.getRole())) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("ok", false, "message", "Administrator accounts do not use member onboarding."));
+            }
+            return ResponseEntity.ok(Map.of("ok", true, "user", user));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("ok", false, "message", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("ok", false, "message", e.getMessage()));
+        } catch (Exception e) {
+            LOGGER.error("Could not load onboarding profile.", e);
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body(Map.of("ok", false, "message", "Could not load onboarding profile."));
+        }
+    }
+
+    @PatchMapping("/onboarding")
+    public ResponseEntity<Map<String, Object>> saveOnboardingProfile(
+            @RequestHeader(value = "Authorization", required = false) String authorizationHeader,
+            @RequestBody Map<String, Object> payload) {
+        try {
+            UserAccount user = clerkAuthService.saveOnboardingProfile(authorizationHeader, payload);
+            return ResponseEntity.ok(Map.of("ok", true, "user", user));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("ok", false, "message", e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("ok", false, "message", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("ok", false, "message", e.getMessage()));
+        } catch (Exception e) {
+            LOGGER.error("Could not save onboarding progress.", e);
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body(Map.of("ok", false, "message", "Could not save onboarding progress."));
+        }
+    }
+
     @PatchMapping("/auth/users/{id}/role")
     public ResponseEntity<UserAccount> updateUserRole(
             @PathVariable String id,
@@ -272,7 +328,8 @@ public class EventHubController {
         return clerkAuthService.authenticateLocal(email, password)
                 .<ResponseEntity<Map<String, Object>>>map(user -> ResponseEntity.ok(Map.of(
                         "ok", true,
-                        "user", user
+                        "user", user,
+                        "sessionToken", clerkAuthService.issueLocalSession(user)
                 )))
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
                         "ok", false,
@@ -297,7 +354,8 @@ public class EventHubController {
             UserAccount created = clerkAuthService.registerLocalUser(name, email, password, department, role);
             return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                     "ok", true,
-                    "user", created
+                    "user", created,
+                    "sessionToken", clerkAuthService.issueLocalSession(created)
             ));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(

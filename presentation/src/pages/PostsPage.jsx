@@ -1,13 +1,17 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ROUTES } from '../config/routes.js';
 import { useEventHub } from '../context/EventHubContext.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import PublicLayout from '../components/layout/PublicLayout.jsx';
 import SocialPostCard from '../components/social/SocialPostCard.jsx';
 import Icon from '../components/common/Icon.jsx';
+import { getAllVendorProfiles, slugifyVendorName } from '../services/apiClient.js';
 
 export default function PostsPage() {
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const campus = searchParams.get('campus') || searchParams.get('location') || 'All';
   useDocumentTitle(
     'Campus Posts — UniConnect DBU',
     'Browse announcements, updates, and event highlights from Debre Birhan University clubs and organizers.'
@@ -16,15 +20,34 @@ export default function PostsPage() {
   const { state, isAuthenticated, toggleLikeVendorPost } = useEventHub();
   const [query, setQuery] = useState('');
 
+  const campusByVendor = useMemo(
+    () => new Map(
+      getAllVendorProfiles(state).map((vendor) => [
+        slugifyVendorName(vendor.slug || vendor.organizationName),
+        vendor.campus,
+      ])
+    ),
+    [state]
+  );
+  const campusByEvent = useMemo(
+    () => new Map((state.events || []).map((event) => [event.id, event.campus])),
+    [state.events]
+  );
+
   const posts = useMemo(() => {
     const all = Array.isArray(state.vendorPosts) ? state.vendorPosts : [];
     const q = query.trim().toLowerCase();
-    if (!q) return all;
     return all.filter((p) => {
+      if (campus !== 'All') {
+        const postCampus = (p.eventId && campusByEvent.get(p.eventId))
+          || campusByVendor.get(slugifyVendorName(p.vendorSlug || p.organizationName));
+        if (postCampus !== campus) return false;
+      }
+      if (!q) return true;
       const hay = [p.organizationName, p.handle, p.content, p.eventTitle].join(' ').toLowerCase();
       return hay.includes(q);
     });
-  }, [state.vendorPosts, query]);
+  }, [state.vendorPosts, state.events, campusByEvent, campusByVendor, query, campus]);
 
   return (
     <PublicLayout activeKey="posts">

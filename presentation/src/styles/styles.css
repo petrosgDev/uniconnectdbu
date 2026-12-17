@@ -7789,7 +7789,6 @@ input[type="checkbox"]:not(.sr-only):focus-visible {
   border-radius: var(--radius-md);
   border: none;
   background: var(--surface);
-  transition: background-color 180ms ease;
 }
 
 .qr-code-frame {
@@ -7799,15 +7798,6 @@ input[type="checkbox"]:not(.sr-only):focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-
-.qr-inspector-stage.is-boosted {
-  background: #FFFFFF;
-  color: #111215;
-}
-
-.qr-inspector-stage.is-boosted .qr-stage-caption {
-  color: #374151;
 }
 
 .qr-inspector-controls {

@@ -15,6 +15,7 @@ export const ROUTES = {
   vendorProfile: (nameOrSlug) => `/organizer/${encodeURIComponent(slugifyVendor(nameOrSlug))}`,
   auth: '/auth',
   register: '/auth?mode=register',
+  onboarding: '/onboarding',
   student: '/student-dashboard',
   studentSection: (sec) => `/student-dashboard?section=${encodeURIComponent(sec)}`,
   tickets: '/tickets',

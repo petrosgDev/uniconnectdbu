@@ -11,10 +11,14 @@ import {
   getAllVendorProfiles,
   getFollowedSocialPosts,
   getFollowedVendorProfiles,
+  getUserInitials,
   normalizeImagePath,
+  slugifyVendorName,
+  uploadImage,
   verifyCertificateCode,
 } from '../services/apiClient.js';
 import { useEventHub } from '../context/EventHubContext.jsx';
+import { UNIVERSITY_ORGANIZATION_GROUPS } from '../data/universityOrganizations.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import DashboardLayout from '../components/layout/DashboardLayout.jsx';
 import KpiCard from '../components/common/KpiCard.jsx';
@@ -64,6 +68,50 @@ export function buildStudentNav(activeKey, { unreadCount = 0, followingCount = 0
     { section: 'profile', label: 'My Profile', shortLabel: 'Profile', icon: 'User', active: activeKey === 'profile', hrefFallback: ROUTES.studentSection('profile') },
   ];
 }
+
+const PROFILE_INTERESTS = [
+  ['technology-innovation', 'Technology and Innovation'],
+  ['programming', 'Programming'],
+  ['artificial-intelligence', 'Artificial Intelligence'],
+  ['entrepreneurship', 'Entrepreneurship'],
+  ['business', 'Business'],
+  ['science-research', 'Science and Research'],
+  ['sports', 'Sports'],
+  ['arts-culture', 'Arts and Culture'],
+  ['education', 'Education'],
+  ['leadership', 'Leadership'],
+  ['community-development', 'Community Development'],
+  ['competitions', 'Competitions'],
+];
+
+const PROFILE_EVENT_PREFERENCES = [
+  ['academic', 'Academic events'],
+  ['workshops-seminars', 'Workshops and seminars'],
+  ['conferences', 'Conferences'],
+  ['competitions-hackathons', 'Competitions and hackathons'],
+  ['cultural', 'Cultural events'],
+  ['sports-events', 'Sports events'],
+  ['club-activities', 'Club activities'],
+  ['career-entrepreneurship', 'Career and entrepreneurship'],
+];
+
+const PROFILE_POST_PREFERENCES = [
+  ['organization-announcements', 'Organization announcements'],
+  ['event-highlights', 'Event highlights and recaps'],
+  ['academic-research', 'Academic and research updates'],
+  ['student-projects', 'Student projects and showcases'],
+  ['career-opportunities', 'Career and volunteer opportunities'],
+  ['campus-community', 'Campus community stories'],
+];
+
+const PROFILE_NOTIFICATION_PREFERENCES = [
+  ['event-announcements', 'Event announcements'],
+  ['upcoming-event-reminders', 'Upcoming event reminders'],
+  ['organization-updates', 'Organization updates'],
+  ['new-posts', 'New posts'],
+  ['registration-confirmations', 'Registration confirmations'],
+  ['certificates-ticket-updates', 'Certificates and ticket updates'],
+];
 
 function StarPicker({ fieldKey, label, value, onChange }) {
   return (
@@ -123,6 +171,7 @@ export default function StudentDashboardPage() {
     toggleLikeVendorPost,
     toggleFavorite,
     updateProfile,
+    saveOnboardingProgress,
     resetDemoData,
     signOut,
   } = useEventHub();
@@ -148,7 +197,6 @@ export default function StudentDashboardPage() {
   const [pwResetMsg, setPwResetMsg] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [nextPassIdx, setNextPassIdx] = useState(0);
-  const [nextPassBoost, setNextPassBoost] = useState(false);
 
   const [fbDrafts, setFbDrafts] = useState({});
   const [favTab, setFavTab] = useState('events');
@@ -159,25 +207,85 @@ export default function StudentDashboardPage() {
   const user = currentUser || { name: 'Student', email: '', department: 'Computer Science' };
   const [profileForm, setProfileForm] = useState({
     name: user.name || '',
+    username: user.username || '',
+    bio: user.bio || '',
+    gender: user.gender || '',
+    avatarUrl: user.avatarUrl || '',
     studentIdNumber: user.studentIdNumber || 'DBU/1408/16',
     college: user.college || 'College of Computing',
     department: user.department || 'Computer Science',
     yearLevel: user.yearLevel || '3rd Year',
+    campus: user.campus || '',
     phone: user.phone || '',
+    interests: user.interests || [],
+    eventPreferences: user.eventPreferences || [],
+    followedOrganizations: user.followedOrganizations || [],
+    postPreferences: user.postPreferences || [],
+    notificationPreferences: user.notificationPreferences || [],
   });
 
   useEffect(() => {
     if (currentUser) {
       setProfileForm({
         name: currentUser.name || '',
+        username: currentUser.username || '',
+        bio: currentUser.bio || '',
+        gender: currentUser.gender || '',
+        avatarUrl: currentUser.avatarUrl || '',
         studentIdNumber: currentUser.studentIdNumber || 'DBU/1408/16',
         college: currentUser.college || 'College of Computing',
         department: currentUser.department || 'Computer Science',
         yearLevel: currentUser.yearLevel || '3rd Year',
+        campus: currentUser.campus || '',
         phone: currentUser.phone || '',
+        interests: Array.isArray(currentUser.interests) ? currentUser.interests : [],
+        eventPreferences: Array.isArray(currentUser.eventPreferences) ? currentUser.eventPreferences : [],
+        followedOrganizations: Array.isArray(currentUser.followedOrganizations) ? currentUser.followedOrganizations : [],
+        postPreferences: Array.isArray(currentUser.postPreferences) ? currentUser.postPreferences : [],
+        notificationPreferences: Array.isArray(currentUser.notificationPreferences) ? currentUser.notificationPreferences : [],
       });
     }
   }, [currentUser]);
+
+  const profileOrganizations = useMemo(
+    () => getAllVendorProfiles(state).map((organization) => ({
+      id: organization.slug || slugifyVendorName(organization.organizationName),
+      name: organization.organizationName,
+      campus: organization.campus,
+    })),
+    [state]
+  );
+
+  const toggleProfilePreference = (field, value) => {
+    setProfileForm((current) => ({
+      ...current,
+      [field]: current[field].includes(value)
+        ? current[field].filter((item) => item !== value)
+        : [...current[field], value],
+    }));
+  };
+
+  const handleProfileAvatarUpload = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/') || file.size > 1.3 * 1024 * 1024) {
+      setStatusTone('error');
+      setSavedMsg('Choose an image smaller than 1.3 MB.');
+      event.target.value = '';
+      return;
+    }
+    try {
+      const result = await uploadImage(file);
+      if (!result.ok || !result.url) throw new Error(result.message || 'Could not upload this profile photo.');
+      setProfileForm((current) => ({ ...current, avatarUrl: result.url }));
+      setStatusTone('success');
+      setSavedMsg('Profile photo uploaded. Save your profile to publish it.');
+    } catch (error) {
+      setStatusTone('error');
+      setSavedMsg(error.message || 'Could not upload this profile photo.');
+    }
+    event.target.value = '';
+  };
 
   const emailLower = (user.email || '').toLowerCase();
   const allMyTickets = (state.tickets || []).filter((t) => (t.studentEmail || '').toLowerCase() === emailLower);
@@ -446,6 +554,52 @@ export default function StudentDashboardPage() {
             </div>
           ) : null}
 
+          {(!user.onboardingCompleted || Number(user.profileCompletion || 0) < 100) ? (
+            <div
+              className="card-surface"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '1rem',
+                padding: '1rem 1.15rem',
+                border: '1px solid var(--hairline)',
+                borderRadius: 'var(--radius-lg)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', minWidth: 0 }}>
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: '2.5rem',
+                    height: '2.5rem',
+                    display: 'grid',
+                    placeItems: 'center',
+                    flex: '0 0 auto',
+                    borderRadius: '0.7rem',
+                    background: 'rgba(var(--accent-rgb), 0.1)',
+                    color: 'var(--gold)',
+                  }}
+                >
+                  <Icon name="UserCheck" size={18} />
+                </span>
+                <div>
+                  <p style={{ fontWeight: 700, fontSize: '0.9rem' }}>Finish personalizing your profile</p>
+                  <p className="text-muted" style={{ marginTop: '0.15rem', fontSize: '0.78rem' }}>
+                    {Number(user.profileCompletion || 0)}% complete · Your campus feed gets better with a few details.
+                  </p>
+                </div>
+              </div>
+              <Link
+                to={user.onboardingCompleted ? `${ROUTES.onboarding}?edit=1` : ROUTES.onboarding}
+                className="btn btn-outline btn-sm"
+                style={{ flex: '0 0 auto' }}
+              >
+                Continue setup <Icon name="ArrowRight" size={14} />
+              </Link>
+            </div>
+          ) : null}
+
           {kpiBlock}
           {subTabsBlock}
 
@@ -497,18 +651,8 @@ export default function StudentDashboardPage() {
 
                 {nextPass ? (
                   <article className="next-pass-card">
-                    <div className="next-pass-qr" style={nextPassBoost ? { background: '#FFFFFF', color: '#111215' } : undefined}>
+                    <div className="next-pass-qr">
                       <QrCodeSvg code={nextPass.id} size={132} />
-                      <button
-                        type="button"
-                        id="next-pass-boost"
-                        className="btn btn-outline btn-xs"
-                        style={{ marginTop: '0.25rem' }}
-                        onClick={() => setNextPassBoost((prev) => !prev)}
-                      >
-                        <Icon name="Sun" size={12} />
-                        <span>{nextPassBoost ? 'Brightness On' : 'Brighten QR'}</span>
-                      </button>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', minWidth: 0, flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -1536,10 +1680,13 @@ export default function StudentDashboardPage() {
 
     if (section === 'profile') {
       return (
-        <div style={{ maxWidth: '44rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        <div style={{ maxWidth: '54rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           <div>
             <p className="kicker">University Identity</p>
             <h1 style={{ marginTop: '0.25rem', fontSize: '1.875rem', fontWeight: 600 }}>My Student Profile</h1>
+            <p className="text-muted" style={{ marginTop: '0.45rem' }}>
+              Manage your personal details, academics, interests, followed organizations, and feed preferences.
+            </p>
           </div>
           {savedMsg ? (
             <div role="status" className={`status-box ${statusTone}`} style={{ marginTop: 0 }}>
@@ -1548,95 +1695,151 @@ export default function StudentDashboardPage() {
           ) : null}
           <form
             id="student-profile-form"
-            className="card-surface"
-            style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}
-            onSubmit={(e) => {
+            style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
+            onSubmit={async (e) => {
               e.preventDefault();
-              updateProfile({
+              setSavedMsg('');
+              try {
+                const updated = await saveOnboardingProgress({
                 name: profileForm.name.trim() || user.name,
-                studentIdNumber: profileForm.studentIdNumber.trim() || user.studentIdNumber,
-                college: profileForm.college.trim(),
-                department: profileForm.department.trim() || user.department,
-                yearLevel: profileForm.yearLevel.trim(),
-                phone: profileForm.phone.trim(),
-              });
-              setStatusTone('success');
-              setSavedMsg('Student profile updated.');
+                  username: profileForm.username.trim(),
+                  bio: profileForm.bio.trim(),
+                  phone: profileForm.phone.trim(),
+                  gender: profileForm.gender,
+                  avatarUrl: profileForm.avatarUrl,
+                  studentIdNumber: profileForm.studentIdNumber.trim(),
+                  college: profileForm.college.trim(),
+                  department: profileForm.department.trim(),
+                  yearLevel: profileForm.yearLevel.trim(),
+                  campus: profileForm.campus,
+                  interests: profileForm.interests,
+                  eventPreferences: profileForm.eventPreferences,
+                  followedOrganizations: profileForm.followedOrganizations,
+                  postPreferences: profileForm.postPreferences,
+                  notificationPreferences: profileForm.notificationPreferences,
+                });
+                setProfileForm((current) => ({ ...current, ...updated }));
+                setStatusTone('success');
+                setSavedMsg('Student profile and preferences saved.');
+              } catch (saveError) {
+                setStatusTone('error');
+                setSavedMsg(saveError.message || 'Could not save your profile. Please try again.');
+              }
             }}
           >
-            <div className="grid-2">
-              <div>
-                <label htmlFor="profile-name" className="auth-field-label">
-                  Full Name
-                </label>
-                <input
-                  id="profile-name"
-                  className="input"
-                  value={profileForm.name}
-                  onChange={(e) => setProfileForm((p) => ({ ...p, name: e.target.value }))}
-                  required
-                />
+            <section className="card-surface" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                <div style={{ width: '4.5rem', height: '4.5rem', overflow: 'hidden', borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'var(--surface)', color: 'var(--accent)' }}>
+                  {profileForm.avatarUrl
+                    ? <img src={normalizeImagePath(profileForm.avatarUrl)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    : <span style={{ fontSize: '1.1rem', fontWeight: 700 }}>{getUserInitials(profileForm.name)}</span>}
+                </div>
+                <div>
+                  <strong>Profile picture</strong>
+                  <p className="text-muted" style={{ fontSize: '0.82rem', marginTop: '0.2rem' }}>JPG, PNG or WebP, up to 1.3 MB.</p>
+                  <label className="btn btn-outline btn-xs" htmlFor="profile-avatar-upload" style={{ marginTop: '0.55rem', cursor: 'pointer' }}>
+                    <Icon name="Camera" size={14} /> Change photo
+                  </label>
+                  <input id="profile-avatar-upload" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleProfileAvatarUpload} style={{ display: 'none' }} />
+                </div>
               </div>
-              <div>
-                <label htmlFor="profile-idnum" className="auth-field-label">
-                  Student ID
+              <div className="grid-2">
+                <label>
+                  <span className="auth-field-label">Full Name</span>
+                  <input className="input" value={profileForm.name} onChange={(e) => setProfileForm((p) => ({ ...p, name: e.target.value }))} required />
                 </label>
-                <input
-                  id="profile-idnum"
-                  className="input mono"
-                  value={profileForm.studentIdNumber}
-                  onChange={(e) => setProfileForm((p) => ({ ...p, studentIdNumber: e.target.value }))}
-                  required
-                />
-              </div>
-              <div>
-                <label htmlFor="profile-college" className="auth-field-label">
-                  College
+                <label>
+                  <span className="auth-field-label">Username</span>
+                  <input className="input" value={profileForm.username} onChange={(e) => setProfileForm((p) => ({ ...p, username: e.target.value }))} minLength={3} maxLength={30} required />
                 </label>
-                <input
-                  id="profile-college"
-                  className="input"
-                  value={profileForm.college}
-                  onChange={(e) => setProfileForm((p) => ({ ...p, college: e.target.value }))}
-                />
-              </div>
-              <div>
-                <label htmlFor="profile-dept" className="auth-field-label">
-                  Department
+                <label>
+                  <span className="auth-field-label">Phone Number</span>
+                  <input className="input" value={profileForm.phone} onChange={(e) => setProfileForm((p) => ({ ...p, phone: e.target.value }))} placeholder="+251 91 ..." />
                 </label>
-                <input
-                  id="profile-dept"
-                  className="input"
-                  value={profileForm.department}
-                  onChange={(e) => setProfileForm((p) => ({ ...p, department: e.target.value }))}
-                  required
-                />
-              </div>
-              <div>
-                <label htmlFor="profile-year" className="auth-field-label">
-                  Academic Year
+                <label>
+                  <span className="auth-field-label">Gender</span>
+                  <select className="input" value={profileForm.gender} onChange={(e) => setProfileForm((p) => ({ ...p, gender: e.target.value }))}>
+                    <option value="">Prefer not to say</option>
+                    <option>Female</option><option>Male</option><option>Non-binary</option><option>Self-describe</option>
+                  </select>
                 </label>
-                <input
-                  id="profile-year"
-                  className="input"
-                  value={profileForm.yearLevel}
-                  onChange={(e) => setProfileForm((p) => ({ ...p, yearLevel: e.target.value }))}
-                />
-              </div>
-              <div>
-                <label htmlFor="profile-phone" className="auth-field-label">
-                  Phone Number (Optional)
+                <label style={{ gridColumn: '1 / -1' }}>
+                  <span className="auth-field-label">Short Bio</span>
+                  <textarea className="textarea" rows={3} maxLength={280} value={profileForm.bio} onChange={(e) => setProfileForm((p) => ({ ...p, bio: e.target.value }))} placeholder="A few words about what you are studying or building..." />
                 </label>
-                <input
-                  id="profile-phone"
-                  className="input"
-                  value={profileForm.phone}
-                  onChange={(e) => setProfileForm((p) => ({ ...p, phone: e.target.value }))}
-                  placeholder="+251 91 ..."
-                />
               </div>
-            </div>
-            <div className="grid-2" style={{ paddingTop: '1rem', borderTop: '1px solid var(--hairline)', fontSize: '0.9375rem' }}>
+            </section>
+
+            <section className="card-surface" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div>
+                <h2 style={{ fontSize: '1.05rem', fontWeight: 650 }}>Academic information</h2>
+                <p className="text-muted" style={{ fontSize: '0.82rem', marginTop: '0.2rem' }}>Your DBU campus and academic community.</p>
+              </div>
+              <div className="grid-2">
+                <label>
+                  <span className="auth-field-label">College or School</span>
+                  <input className="input" value={profileForm.college} onChange={(e) => setProfileForm((p) => ({ ...p, college: e.target.value }))} />
+                </label>
+                <label>
+                  <span className="auth-field-label">Department</span>
+                  <input className="input" value={profileForm.department} onChange={(e) => setProfileForm((p) => ({ ...p, department: e.target.value }))} required />
+                </label>
+                <label>
+                  <span className="auth-field-label">Academic Year</span>
+                  <select className="input" value={profileForm.yearLevel} onChange={(e) => setProfileForm((p) => ({ ...p, yearLevel: e.target.value }))}>
+                    <option value="">Select year</option>
+                    {['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year', '6th Year', 'Postgraduate', 'Other'].map((year) => <option key={year}>{year}</option>)}
+                  </select>
+                </label>
+                <label>
+                  <span className="auth-field-label">Campus</span>
+                  <select className="input" value={profileForm.campus} onChange={(e) => setProfileForm((p) => ({ ...p, campus: e.target.value }))}>
+                    <option value="">Select campus</option>
+                    {(EventHubData.CAMPUSES || []).map((campus) => <option key={campus}>{campus}</option>)}
+                  </select>
+                </label>
+                <label style={{ gridColumn: '1 / -1' }}>
+                  <span className="auth-field-label">Student ID</span>
+                  <input className="input mono" value={profileForm.studentIdNumber} onChange={(e) => setProfileForm((p) => ({ ...p, studentIdNumber: e.target.value }))} />
+                </label>
+              </div>
+            </section>
+
+            {[
+              ['Interests', PROFILE_INTERESTS, 'interests'],
+              ['Event feed', PROFILE_EVENT_PREFERENCES, 'eventPreferences'],
+              ['Post feed', PROFILE_POST_PREFERENCES, 'postPreferences'],
+              ['Notifications', PROFILE_NOTIFICATION_PREFERENCES, 'notificationPreferences'],
+            ].map(([title, options, field]) => (
+              <fieldset key={field} className="card-surface" style={{ border: '1px solid var(--hairline)', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <legend style={{ padding: '0 0.25rem', fontWeight: 650 }}>{title}</legend>
+                <div className="grid-2">
+                  {options.map(([value, label]) => (
+                    <label key={value} style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minHeight: '2rem', fontSize: '0.86rem' }}>
+                      <input type="checkbox" checked={profileForm[field].includes(value)} onChange={() => toggleProfilePreference(field, value)} />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
+
+            <details className="card-surface">
+              <summary style={{ cursor: 'pointer', fontWeight: 650 }}>
+                Followed organizations ({profileForm.followedOrganizations.length})
+              </summary>
+              <p className="text-muted" style={{ margin: '0.4rem 0 0.9rem', fontSize: '0.82rem' }}>Choose the DBU groups you want to hear from.</p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(15rem, 1fr))', gap: '0.25rem 1rem', maxHeight: '18rem', overflowY: 'auto' }}>
+                {profileOrganizations.map((organization) => (
+                  <label key={organization.id} style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', padding: '0.35rem 0', fontSize: '0.82rem' }}>
+                    <input type="checkbox" checked={profileForm.followedOrganizations.includes(organization.id)} onChange={() => toggleProfilePreference('followedOrganizations', organization.id)} />
+                    <span>{organization.name}</span>
+                  </label>
+                ))}
+              </div>
+            </details>
+
+            <div className="card-surface grid-2" style={{ paddingTop: '1rem', fontSize: '0.9375rem' }}>
               <div>
                 <p className="text-muted">University Email</p>
                 <p className="mono" style={{ marginTop: '0.25rem' }}>
@@ -1650,7 +1853,7 @@ export default function StudentDashboardPage() {
                 </p>
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <div className="card-surface" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 id="profile-signout-btn"

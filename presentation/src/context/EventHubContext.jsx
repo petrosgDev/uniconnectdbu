@@ -73,6 +73,7 @@ export function EventHubProvider({ children }) {
         return user;
       },
       async signOut() {
+        await api.signOutBackendSession();
         api.signOutLocal();
         try {
           await signOutClerk();
@@ -257,6 +258,17 @@ export function EventHubProvider({ children }) {
       },
       updateProfile(updates) {
         const user = api.updateProfile(updates);
+        refreshState();
+        return user;
+      },
+      async loadOnboardingProfile() {
+        const user = await api.loadOnboardingProfile();
+        const next = api.updateProfile(user);
+        refreshState();
+        return next;
+      },
+      async saveOnboardingProgress(updates) {
+        const user = await api.saveOnboardingProgress(updates);
         refreshState();
         return user;
       },

@@ -18,10 +18,13 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.MessageDigest;
 import java.security.PublicKey;
+import java.security.SecureRandom;
 import java.security.Signature;
 import java.security.spec.RSAPublicKeySpec;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -71,6 +74,8 @@ public class ClerkAuthService {
     private final String secretKey;
     private final String frontendApi;
     private final Map<String, PublicKey> jwksCache = new ConcurrentHashMap<>();
+    private final Map<String, LocalSession> localSessions = new ConcurrentHashMap<>();
+    private final SecureRandom secureRandom = new SecureRandom();
 
     public ClerkAuthService(
             ObjectMapper objectMapper,
@@ -154,6 +159,116 @@ public class ClerkAuthService {
         return userRepository.findAll();
     }
 
+    public String issueLocalSession(UserAccount user) {
+        byte[] tokenBytes = new byte[32];
+        secureRandom.nextBytes(tokenBytes);
+        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
+        localSessions.put(token, new LocalSession(user.getId(), Instant.now().plus(Duration.ofDays(30))));
+        return token;
+    }
+
+    public void revokeLocalSession(String authorizationHeader) {
+        try {
+            localSessions.remove(extractBearerToken(authorizationHeader));
+        } catch (SecurityException ignored) {
+            // Clerk sessions are verified by their token issuer and expire independently.
+        }
+    }
+
+    @Transactional
+    public UserAccount getAuthenticatedAccount(String authorizationHeader) throws Exception {
+        String token = extractBearerToken(authorizationHeader);
+        LocalSession session = localSessions.get(token);
+        if (session != null) {
+            if (session.expiresAt.isBefore(Instant.now())) {
+                localSessions.remove(token);
+                throw new SecurityException("Session expired. Sign in again to continue.");
+            }
+            return userRepository.findById(session.userId)
+                    .orElseThrow(() -> new SecurityException("Session account no longer exists."));
+        }
+        if (token.chars().filter(character -> character == '.').count() != 2) {
+            throw new SecurityException("Invalid or expired session.");
+        }
+        return verifyAndSyncSession(authorizationHeader, Map.of());
+    }
+
+    @Transactional
+    public UserAccount saveOnboardingProfile(String authorizationHeader, Map<String, Object> input) throws Exception {
+        UserAccount user = getAuthenticatedAccount(authorizationHeader);
+        if (!"student".equals(user.getRole()) && !"organizer".equals(user.getRole())) {
+            throw new SecurityException("Administrator accounts do not use member onboarding.");
+        }
+
+        if ("student".equals(user.getRole())) {
+            setString(input, "name", 120, user::setName);
+            setString(input, "username", 30, user::setUsername);
+            setString(input, "bio", 280, user::setBio);
+            setString(input, "phone", 40, user::setPhone);
+            setString(input, "gender", 40, user::setGender);
+            setString(input, "college", 200, user::setCollege);
+            setString(input, "department", 200, user::setDepartment);
+            setString(input, "campus", 120, user::setCampus);
+            setString(input, "yearLevel", 80, user::setYearLevel);
+            setString(input, "studentIdNumber", 64, user::setStudentIdNumber);
+            setString(input, "avatarUrl", 3_000_000, user::setAvatarUrl);
+            if (input.containsKey("username")) {
+                String username = user.getUsername();
+                if (username == null || !username.matches("^[a-zA-Z0-9._]{3,30}$")) {
+                    throw new IllegalArgumentException("Username must be 3–30 characters using letters, numbers, periods, or underscores.");
+                }
+                boolean duplicate = userRepository.findByUsernameIgnoreCase(username)
+                        .filter(existing -> !existing.getId().equals(user.getId()))
+                        .isPresent();
+                if (duplicate) throw new IllegalArgumentException("That username is already in use.");
+            }
+            setStringList(input, "interests", 50, user::setInterests);
+            setStringList(input, "eventPreferences", 50, user::setEventPreferences);
+            setStringList(input, "followedOrganizations", 50, user::setFollowedOrganizations);
+            setStringList(input, "postPreferences", 50, user::setPostPreferences);
+        } else {
+            setString(input, "organizationName", 160, user::setOrganizationName);
+            setString(input, "organizationLogoUrl", 3_000_000, user::setOrganizationLogoUrl);
+            setString(input, "organizationDescription", 500, user::setOrganizationDescription);
+            setString(input, "organizationCategory", 100, user::setOrganizationCategory);
+            setString(input, "contactPhone", 40, user::setContactPhone);
+            setString(input, "contactEmail", 254, user::setContactEmail);
+            setString(input, "vendorSubtype", 40, user::setVendorSubtype);
+            setStringList(input, "vendorServices", 50, user::setVendorServices);
+        }
+        setStringList(input, "notificationPreferences", 50, user::setNotificationPreferences);
+
+        if (input.containsKey("onboardingStep")) {
+            int step = readInteger(input.get("onboardingStep"), "onboardingStep");
+            int maxSteps = "organizer".equals(user.getRole()) ? 5 : 9;
+            if (step < 0 || step > maxSteps) throw new IllegalArgumentException("onboardingStep is outside the available steps.");
+            user.setOnboardingStep(step);
+        }
+        if (input.containsKey("onboardingCompleted")) {
+            Object value = input.get("onboardingCompleted");
+            if (!(value instanceof Boolean completed)) {
+                throw new IllegalArgumentException("onboardingCompleted must be a boolean.");
+            }
+            user.setOnboardingCompleted(completed);
+        }
+
+        List<Object> completionFields = "student".equals(user.getRole())
+                ? Arrays.asList(
+                        user.getName(), user.getUsername(), user.getAvatarUrl(), user.getBio(), user.getPhone(),
+                        user.getGender(), user.getCollege(), user.getDepartment(), user.getYearLevel(),
+                        user.getCampus(), user.getStudentIdNumber(), user.getInterests().size(),
+                        user.getEventPreferences().size(), user.getFollowedOrganizations().size(), user.getPostPreferences().size())
+                : Arrays.asList(
+                        user.getOrganizationName(), user.getOrganizationLogoUrl(), user.getOrganizationDescription(),
+                        user.getOrganizationCategory(), user.getContactEmail() == null ? user.getEmail() : user.getContactEmail(),
+                        user.getContactPhone() == null ? user.getPhone() : user.getContactPhone());
+        long complete = completionFields.stream()
+                .filter(value -> value != null && !value.toString().isBlank() && !"0".equals(value.toString()))
+                .count();
+        user.setProfileCompletion((int) Math.round(100.0 * complete / completionFields.size()));
+        return userRepository.save(user);
+    }
+
     @Transactional
     public Optional<UserAccount> updateUserRole(String id, String role) {
         String normalized = normalizeRole(role);
@@ -200,11 +315,55 @@ public class ClerkAuthService {
         account.setAccountGroup(groupForRole(normalizedRole));
         account.setDepartment(firstNonBlank(department, "Computer Science"));
         account.setStudentIdNumber("DBU/" + (Math.abs(cleanEmail.hashCode()) % 9000 + 1000) + "/26");
+        if ("organizer".equals(normalizedRole)) {
+            account.setOrganizationName(name.trim());
+            account.setVendorSubtype("club");
+            account.setVerificationStatus("pending");
+        }
         account.setAuthProvider("local");
         account.setPasswordHash(hashPassword(password));
         account.setCreatedAt(now);
         account.setLastLoginAt(now);
         return userRepository.save(account);
+    }
+
+    private void setString(Map<String, Object> input, String key, int maxLength, java.util.function.Consumer<String> setter) {
+        if (!input.containsKey(key)) return;
+        Object value = input.get(key);
+        if (!(value instanceof String text) || text.length() > maxLength) {
+            throw new IllegalArgumentException(key + " must be a string of " + maxLength + " characters or fewer.");
+        }
+        setter.accept(text.trim());
+    }
+
+    private void setStringList(
+            Map<String, Object> input,
+            String key,
+            int maxItems,
+            java.util.function.Consumer<List<String>> setter) {
+        if (!input.containsKey(key)) return;
+        Object value = input.get(key);
+        if (!(value instanceof List<?> values) || values.size() > maxItems) {
+            throw new IllegalArgumentException(key + " must be a list of up to " + maxItems + " items.");
+        }
+        if (values.stream().anyMatch(item -> !(item instanceof String))) {
+            throw new IllegalArgumentException(key + " may only contain text values.");
+        }
+        List<String> items = new ArrayList<>(values.stream()
+                .map(String.class::cast)
+                .map(String::trim)
+                .filter(item -> !item.isEmpty())
+                .map(item -> item.substring(0, Math.min(item.length(), 100)))
+                .distinct()
+                .toList());
+        setter.accept(items);
+    }
+
+    private int readInteger(Object value, String fieldName) {
+        if (!(value instanceof Number number) || number.doubleValue() % 1 != 0) {
+            throw new IllegalArgumentException(fieldName + " must be an integer.");
+        }
+        return number.intValue();
     }
 
     public JsonNode verifyJwt(String token) throws Exception {
@@ -390,4 +549,5 @@ public class ClerkAuthService {
     }
 
     private record ClerkUserProfile(String name, String email, String avatarUrl, String role) {}
+    private record LocalSession(String userId, Instant expiresAt) {}
 }

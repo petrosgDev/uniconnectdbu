@@ -52,6 +52,24 @@ const LEGACY_MAP = {
   followers: 'followers',
 };
 
+const ONBOARDING_VENDOR_SERVICES = [
+  'Event hosting',
+  'Workshops and training',
+  'Career and entrepreneurship',
+  'Food and refreshments',
+  'Equipment and materials',
+  'Other campus services',
+];
+
+const ONBOARDING_NOTIFICATIONS = [
+  ['event-announcements', 'Event announcements'],
+  ['upcoming-event-reminders', 'Upcoming event reminders'],
+  ['organization-updates', 'Organization updates'],
+  ['new-posts', 'New posts'],
+  ['registration-confirmations', 'Registration confirmations'],
+  ['certificates-ticket-updates', 'Certificates and ticket updates'],
+];
+
 export default function OrganizerDashboardPage() {
   useDocumentTitle(
     'Organizer Studio — UniConnect DBU',
@@ -68,6 +86,7 @@ export default function OrganizerDashboardPage() {
     requestVendorCertificates,
     submitCompletionReport,
     saveVendorProfile,
+    saveOnboardingProgress,
     createVendorPost,
     deleteVendorPost,
     toggleLikeVendorPost,
@@ -87,6 +106,18 @@ export default function OrganizerDashboardPage() {
   const [manageSearch, setManageSearch] = useState('');
   const [statusFlash, setStatusFlash] = useState('');
   const [statusTone, setStatusTone] = useState('success');
+  const [onboardingForm, setOnboardingForm] = useState({
+    organizationName: currentUser?.organizationName || '',
+    organizationLogoUrl: currentUser?.organizationLogoUrl || '',
+    organizationDescription: currentUser?.organizationDescription || '',
+    organizationCategory: currentUser?.organizationCategory || '',
+    contactEmail: currentUser?.contactEmail || currentUser?.email || '',
+    contactPhone: currentUser?.contactPhone || currentUser?.phone || '',
+    vendorSubtype: currentUser?.vendorSubtype || 'club',
+    vendorServices: currentUser?.vendorServices || [],
+    notificationPreferences: currentUser?.notificationPreferences || [],
+  });
+  const [savingOnboardingProfile, setSavingOnboardingProfile] = useState(false);
 
   useEffect(() => {
     const s = params.get('section');
@@ -99,6 +130,20 @@ export default function OrganizerDashboardPage() {
   const myEvents = useMemo(() => getVendorEvents(state), [state]);
   const myTickets = useMemo(() => getVendorTickets(state), [state]);
   const myFollowers = useMemo(() => getVendorFollowers(profile.slug || profile.organizationName, state), [profile.slug, profile.organizationName, state]);
+
+  useEffect(() => {
+    setOnboardingForm({
+      organizationName: currentUser?.organizationName || '',
+      organizationLogoUrl: currentUser?.organizationLogoUrl || '',
+      organizationDescription: currentUser?.organizationDescription || '',
+      organizationCategory: currentUser?.organizationCategory || '',
+      contactEmail: currentUser?.contactEmail || currentUser?.email || '',
+      contactPhone: currentUser?.contactPhone || currentUser?.phone || '',
+      vendorSubtype: currentUser?.vendorSubtype || 'club',
+      vendorServices: Array.isArray(currentUser?.vendorServices) ? currentUser.vendorServices : [],
+      notificationPreferences: Array.isArray(currentUser?.notificationPreferences) ? currentUser.notificationPreferences : [],
+    });
+  }, [currentUser]);
 
   const approvedEvents = myEvents.filter((e) => e.status === 'approved');
   const pendingEvents = myEvents.filter((e) => e.status === 'pending' || e.status === 'rejected');
@@ -1907,7 +1952,36 @@ export default function OrganizerDashboardPage() {
       }
     };
 
+    const handleOnboardingLogoUpload = async (file) => {
+      if (!file) return;
+      if (!file.type.startsWith('image/') || file.size > 1.3 * 1024 * 1024) {
+        setStatusTone('error');
+        setStatusFlash('Choose an organization logo smaller than 1.3 MB.');
+        return;
+      }
+      try {
+        const result = await uploadImage(file);
+        if (!result.ok || !result.url) throw new Error(result.message || 'Could not upload the organization logo.');
+        setOnboardingForm((form) => ({ ...form, organizationLogoUrl: result.url }));
+        setStatusTone('success');
+        setStatusFlash('Organization logo uploaded. Save organization settings to publish it.');
+      } catch (error) {
+        setStatusTone('error');
+        setStatusFlash(error.message || 'Could not upload the organization logo.');
+      }
+    };
+
+    const toggleOnboardingSetting = (field, value) => {
+      setOnboardingForm((form) => ({
+        ...form,
+        [field]: form[field].includes(value)
+          ? form[field].filter((item) => item !== value)
+          : [...form[field], value],
+      }));
+    };
+
     return (
+      <>
       <div className="org-social-profile-editor">
         <div className="org-social-cover-card">
           <div className="org-social-cover-preview">
@@ -2257,6 +2331,114 @@ export default function OrganizerDashboardPage() {
           </div>
         </form>
       </div>
+      <form
+        className="card-surface"
+        style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}
+        onSubmit={async (event) => {
+          event.preventDefault();
+          setSavingOnboardingProfile(true);
+          setStatusFlash('');
+          try {
+            const updated = await saveOnboardingProgress({
+              ...onboardingForm,
+              organizationName: onboardingForm.organizationName.trim(),
+              organizationDescription: onboardingForm.organizationDescription.trim(),
+              contactEmail: onboardingForm.contactEmail.trim(),
+              contactPhone: onboardingForm.contactPhone.trim(),
+            });
+            setOnboardingForm((form) => ({ ...form, ...updated }));
+            setStatusTone('success');
+            setStatusFlash('Organization onboarding profile and preferences saved.');
+          } catch (error) {
+            setStatusTone('error');
+            setStatusFlash(error.message || 'Could not save organization settings.');
+          } finally {
+            setSavingOnboardingProfile(false);
+          }
+        }}
+      >
+        <div>
+          <p className="kicker">ONBOARDING PROFILE</p>
+          <h2 style={{ marginTop: '0.25rem', fontSize: '1.2rem', fontWeight: 650 }}>Organization information &amp; preferences</h2>
+          <p className="text-muted" style={{ marginTop: '0.35rem', fontSize: '0.85rem' }}>
+            These are the details collected during setup and shown to DBU members.
+          </p>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+          {onboardingForm.organizationLogoUrl ? (
+            <img src={normalizeImagePath(onboardingForm.organizationLogoUrl)} alt="" style={{ width: '3.5rem', height: '3.5rem', objectFit: 'cover', borderRadius: '0.8rem' }} />
+          ) : (
+            <span style={{ width: '3.5rem', height: '3.5rem', display: 'grid', placeItems: 'center', borderRadius: '0.8rem', background: 'var(--surface)', color: 'var(--accent)' }}>
+              <Icon name="Building2" size={20} />
+            </span>
+          )}
+          <label className="btn btn-outline btn-xs" htmlFor="onboarding-org-logo" style={{ cursor: 'pointer' }}>
+            <Icon name="Camera" size={14} /> Change organization logo
+          </label>
+          <input id="onboarding-org-logo" type="file" accept="image/png,image/jpeg,image/webp" style={{ display: 'none' }} onChange={(event) => {
+            handleOnboardingLogoUpload(event.target.files?.[0]);
+            event.target.value = '';
+          }} />
+        </div>
+        <div className="grid-2">
+          <label>
+            <span className="auth-field-label">Organization or business name</span>
+            <input className="input" value={onboardingForm.organizationName} onChange={(event) => setOnboardingForm((form) => ({ ...form, organizationName: event.target.value }))} required />
+          </label>
+          <label>
+            <span className="auth-field-label">Organization category</span>
+            <select className="input" value={onboardingForm.organizationCategory} onChange={(event) => setOnboardingForm((form) => ({ ...form, organizationCategory: event.target.value }))} required>
+              <option value="">Choose category</option>
+              {['Student club or society', 'Academic department or college', 'University organization', 'Vendor or campus service'].map((category) => <option key={category}>{category}</option>)}
+            </select>
+          </label>
+          <label>
+            <span className="auth-field-label">Contact email</span>
+            <input className="input" type="email" value={onboardingForm.contactEmail} onChange={(event) => setOnboardingForm((form) => ({ ...form, contactEmail: event.target.value }))} />
+          </label>
+          <label>
+            <span className="auth-field-label">Contact phone</span>
+            <input className="input" type="tel" value={onboardingForm.contactPhone} onChange={(event) => setOnboardingForm((form) => ({ ...form, contactPhone: event.target.value }))} />
+          </label>
+          <label>
+            <span className="auth-field-label">Account type</span>
+            <select className="input" value={onboardingForm.vendorSubtype} onChange={(event) => setOnboardingForm((form) => ({ ...form, vendorSubtype: event.target.value }))}>
+              <option value="club">Student club or society</option>
+              <option value="vendor">Vendor or service provider</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          <span className="auth-field-label">Description</span>
+          <textarea className="textarea" rows={3} maxLength={500} value={onboardingForm.organizationDescription} onChange={(event) => setOnboardingForm((form) => ({ ...form, organizationDescription: event.target.value }))} />
+        </label>
+        <fieldset style={{ border: 0, padding: 0 }}>
+          <legend className="auth-field-label">Services offered</legend>
+          <div className="grid-2" style={{ marginTop: '0.55rem' }}>
+            {ONBOARDING_VENDOR_SERVICES.map((service) => (
+              <label key={service} style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minHeight: '2rem', fontSize: '0.86rem' }}>
+                <input type="checkbox" checked={onboardingForm.vendorServices.includes(service)} onChange={() => toggleOnboardingSetting('vendorServices', service)} />
+                {service}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset style={{ border: 0, padding: 0 }}>
+          <legend className="auth-field-label">Notification preferences</legend>
+          <div className="grid-2" style={{ marginTop: '0.55rem' }}>
+            {ONBOARDING_NOTIFICATIONS.map(([value, label]) => (
+              <label key={value} style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minHeight: '2rem', fontSize: '0.86rem' }}>
+                <input type="checkbox" checked={onboardingForm.notificationPreferences.includes(value)} onChange={() => toggleOnboardingSetting('notificationPreferences', value)} />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <button type="submit" className="btn btn-gold btn-sm" style={{ alignSelf: 'flex-start' }} disabled={savingOnboardingProfile}>
+          {savingOnboardingProfile ? 'Saving...' : 'Save organization settings'}
+        </button>
+      </form>
+      </>
     );
   };
 
@@ -2302,6 +2484,53 @@ export default function OrganizerDashboardPage() {
         {statusFlash ? (
           <div role="status" className={`status-box ${statusTone}`} style={{ marginTop: 0 }}>
             {statusFlash}
+          </div>
+        ) : null}
+
+        {activeSection === 'overview' &&
+        (!currentUser?.onboardingCompleted || Number(currentUser?.profileCompletion || 0) < 100) ? (
+          <div
+            className="card-surface"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '1rem',
+              padding: '1rem 1.15rem',
+              border: '1px solid var(--hairline)',
+              borderRadius: 'var(--radius-lg)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', minWidth: 0 }}>
+              <span
+                aria-hidden="true"
+                style={{
+                  width: '2.5rem',
+                  height: '2.5rem',
+                  display: 'grid',
+                  placeItems: 'center',
+                  flex: '0 0 auto',
+                  borderRadius: '0.7rem',
+                  background: 'rgba(var(--accent-rgb), 0.1)',
+                  color: 'var(--gold)',
+                }}
+              >
+                <Icon name="Building2" size={18} />
+              </span>
+              <div>
+                <p style={{ fontWeight: 700, fontSize: '0.9rem' }}>Complete your organization profile</p>
+                <p className="text-muted" style={{ marginTop: '0.15rem', fontSize: '0.78rem' }}>
+                  {Number(currentUser?.profileCompletion || 0)}% complete · Add your details so students can find you.
+                </p>
+              </div>
+            </div>
+            <Link
+              to={currentUser?.onboardingCompleted ? `${ROUTES.onboarding}?edit=1` : ROUTES.onboarding}
+              className="btn btn-outline btn-sm"
+              style={{ flex: '0 0 auto' }}
+            >
+              Continue setup <Icon name="ArrowRight" size={14} />
+            </Link>
           </div>
         ) : null}
 

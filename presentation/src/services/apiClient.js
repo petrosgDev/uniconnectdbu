@@ -5,6 +5,7 @@ import { UNIVERSITY_ORGANIZATION_GROUPS } from '../data/universityOrganizations.
 
 const STORAGE_KEY = 'eventhub_dbu_vanilla_state_v2';
 const API_OVERRIDE_KEY = 'eventhub_api_base_override';
+const API_SESSION_KEY = 'eventhub_api_session_token';
 const PROD_BACKEND_API = 'https://eventhubdbu.onrender.com/api';
 const BACKEND_COOLDOWN_KEY = 'eventhub_backend_offline_until';
 
@@ -27,7 +28,10 @@ function resolveApiBase() {
   if (window.EVENTHUB_API_BASE) return window.EVENTHUB_API_BASE;
 
   const { hostname, protocol } = window.location;
-  if (hostname === 'eventhubdbu.onrender.com') {
+  if (
+    hostname === 'eventhubdbu.onrender.com' ||
+    (hostname === 'localhost' && window.location.port === '3000')
+  ) {
     return '/api';
   }
   if (protocol === 'http:' || protocol === 'https:' || protocol === 'file:') {
@@ -46,6 +50,25 @@ export function getApiBase() {
 
 export function setTokenProvider(fn) {
   tokenProvider = typeof fn === 'function' ? fn : null;
+}
+
+function getBackendSessionToken() {
+  try {
+    return typeof window !== 'undefined' && window.sessionStorage
+      ? window.sessionStorage.getItem(API_SESSION_KEY)
+      : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function setBackendSessionToken(token) {
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      if (token) window.sessionStorage.setItem(API_SESSION_KEY, token);
+      else window.sessionStorage.removeItem(API_SESSION_KEY);
+    }
+  } catch (_) {}
 }
 
 const LEGACY_IMAGE_MAP = {
@@ -286,12 +309,14 @@ async function tryBackend(path, options = {}) {
     const timeoutMs = options.timeoutMs || (backendAvailable === null ? 1600 : 4500);
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     const authHeaders = {};
+    let token = null;
     if (tokenProvider) {
       try {
-        const token = await tokenProvider();
-        if (token) authHeaders.Authorization = `Bearer ${token}`;
+        token = await tokenProvider();
       } catch (_) {}
     }
+    if (!token) token = getBackendSessionToken();
+    if (token) authHeaders.Authorization = `Bearer ${token}`;
     const { timeoutMs: _ignoreTimeout, ...fetchOptions } = options;
     const res = await fetch(`${API_BASE}${path}`, {
       headers: { 'Content-Type': 'application/json', ...authHeaders, ...(fetchOptions.headers || {}) },
@@ -303,7 +328,14 @@ async function tryBackend(path, options = {}) {
       markBackendOffline();
       return null;
     }
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const payload = await res.json().catch(() => ({}));
+      return {
+        ok: false,
+        message: payload.message || `Request failed (${res.status}).`,
+        status: res.status,
+      };
+    }
     backendAvailable = true;
     if (res.status === 204) return { ok: true };
     return await res.json();
@@ -311,6 +343,54 @@ async function tryBackend(path, options = {}) {
     markBackendOffline();
     return null;
   }
+}
+
+async function requestOnboarding(method = 'GET', body = undefined) {
+  if (!API_BASE) {
+    throw new Error('Onboarding needs a connection to the EventHub account service.');
+  }
+  let token = null;
+  if (tokenProvider) token = await tokenProvider();
+  if (!token) token = getBackendSessionToken();
+  if (!token) throw new Error('Your sign-in session has expired. Sign in again to continue.');
+
+  const response = await fetch(`${API_BASE}/onboarding`, {
+    method,
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || !payload.ok || !payload.user) {
+    throw new Error(payload.message || `Could not ${method === 'GET' ? 'load' : 'save'} onboarding (${response.status}).`);
+  }
+  backendAvailable = true;
+  return payload.user;
+}
+
+export async function loadOnboardingProfile() {
+  return requestOnboarding();
+}
+
+export async function saveOnboardingProgress(updates) {
+  const remoteUser = await requestOnboarding('PATCH', updates);
+  const state = loadLocalState();
+  state.currentUser = { ...state.currentUser, ...remoteUser };
+  if (Array.isArray(remoteUser.followedOrganizations)) {
+    state.followedVendors = toVendorSlugs(remoteUser.followedOrganizations);
+  }
+  saveLocalState(state);
+  return remoteUser;
+}
+
+export async function signOutBackendSession() {
+  if (getBackendSessionToken()) {
+    await tryBackend('/auth/logout', { method: 'POST' });
+  }
+  setBackendSessionToken(null);
 }
 
 export async function uploadImage(file) {
@@ -1447,6 +1527,16 @@ export function slugifyVendorName(name) {
   );
 }
 
+const organizationVendorSlugs = new Map(
+  UNIVERSITY_ORGANIZATION_GROUPS.flatMap((group) =>
+    group.organizations.map((organization) => [organization.id, slugifyVendorName(organization.name)])
+  )
+);
+
+function toVendorSlugs(organizationIds) {
+  return organizationIds.map((id) => organizationVendorSlugs.get(id) || id);
+}
+
 export function getAllVendorProfiles(state) {
   const map = new Map();
   const events = Array.isArray(state?.events) ? state.events : [];
@@ -1565,10 +1655,11 @@ export function getAllVendorProfiles(state) {
 
     const trackedForVendor = followerRecords.filter((f) => slugifyVendorName(f.vendorSlug) === slug);
     const seededForVendorCount = seededFollowerRecords.filter((f) => slugifyVendorName(f.vendorSlug) === slug).length;
-    const isFollowed = currentEmail
+    const followedByCurrentUser = currentEmail
       ? trackedForVendor.some((f) => String(f.studentEmail || '').trim().toLowerCase() === currentEmail)
-      : followed.has(slug);
-    const guestOffset = !currentEmail && followed.has(slug) ? 1 : 0;
+      : false;
+    const isFollowed = followed.has(slug) || followedByCurrentUser;
+    const guestOffset = followed.has(slug) && !followedByCurrentUser ? 1 : 0;
     const delta = trackedForVendor.length - seededForVendorCount + guestOffset;
     const followersDisplay = Math.max(trackedForVendor.length, Number(profile.followersCount || 0) + delta);
 
@@ -1642,11 +1733,14 @@ export function toggleFollowVendor(vendorSlug) {
   if (currentUser) {
     const emailLower = String(currentUser.email).trim().toLowerCase();
     const records = Array.isArray(state.vendorFollowerRecords) ? [...state.vendorFollowerRecords] : [];
+    const followed = Array.isArray(state.followedVendors) ? [...state.followedVendors] : [];
     const existingIdx = records.findIndex(
       (f) => slugifyVendorName(f.vendorSlug) === key && String(f.studentEmail || '').trim().toLowerCase() === emailLower
     );
-    if (existingIdx >= 0) {
-      records.splice(existingIdx, 1);
+    const followedIdx = followed.indexOf(key);
+    if (existingIdx >= 0 || followedIdx >= 0) {
+      if (existingIdx >= 0) records.splice(existingIdx, 1);
+      if (followedIdx >= 0) followed.splice(followedIdx, 1);
     } else {
       records.unshift({
         id: `fol-${Date.now()}-${Math.floor(Math.random() * 100)}`,
@@ -1660,8 +1754,10 @@ export function toggleFollowVendor(vendorSlug) {
         followedAt: new Date().toISOString().slice(0, 10),
         timestamp: Date.now(),
       });
+      if (!followed.includes(key)) followed.push(key);
     }
     state.vendorFollowerRecords = records;
+    state.followedVendors = followed;
   } else {
     const list = Array.isArray(state.followedVendors) ? [...state.followedVendors] : [];
     const idx = list.indexOf(key);
@@ -2005,6 +2101,7 @@ export function signOutLocal() {
   const state = loadLocalState();
   state.isAuthenticated = false;
   state.currentUser = null;
+  setBackendSessionToken(null);
   saveLocalState(state);
   return state;
 }
@@ -2020,6 +2117,9 @@ function applyDefaultUserSession(userObj) {
   delete clean.password;
   state.isAuthenticated = true;
   state.currentUser = clean;
+  if (role === 'student' && Array.isArray(clean.followedOrganizations)) {
+    state.followedVendors = toVendorSlugs(clean.followedOrganizations);
+  }
   if (role === 'organizer') {
     state.vendorProfile = {
       ...state.vendorProfile,
@@ -2050,11 +2150,13 @@ export function signInAsDefaultUser(userId) {
 
 export async function loginWithCredentials(email, password) {
   const cleanEmail = (email || '').trim().toLowerCase();
+  setBackendSessionToken(null);
   const remote = await tryBackend('/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email: cleanEmail, password }),
   });
   if (remote && remote.ok && remote.user) {
+    setBackendSessionToken(remote.sessionToken || null);
     return { ok: true, user: applyDefaultUserSession(remote.user) };
   }
   const localMatch = (EventHubData.DEFAULT_USERS || []).find(
@@ -2071,11 +2173,13 @@ export async function loginWithCredentials(email, password) {
 
 export async function registerWithCredentials({ name, email, password, department, role }) {
   const normalizedRole = normalizeRoleKey(role);
+  setBackendSessionToken(null);
   const remote = await tryBackend('/auth/register', {
     method: 'POST',
     body: JSON.stringify({ name, email, password, department, role: normalizedRole }),
   });
   if (remote && remote.ok && remote.user) {
+    setBackendSessionToken(remote.sessionToken || null);
     return { ok: true, user: applyDefaultUserSession(remote.user) };
   }
   if (remote && remote.ok === false && remote.message) {

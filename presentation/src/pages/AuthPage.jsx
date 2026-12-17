@@ -70,6 +70,9 @@ export default function AuthPage() {
 
   const destinationForUser = (user) => {
     const r = user && user.role;
+    if (user && r !== 'admin' && !user.onboardingCompleted) {
+      return safeNext ? `${ROUTES.onboarding}?next=${encodeURIComponent(safeNext)}` : ROUTES.onboarding;
+    }
     if (safeNext) {
       if (safeNext.includes('admin-dashboard') && r !== 'admin') return routeForRole(r);
       if (

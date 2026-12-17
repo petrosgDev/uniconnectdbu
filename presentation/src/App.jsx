@@ -18,6 +18,7 @@ const OrganizerDashboardPage = lazy(() => import('./pages/OrganizerDashboardPage
 const CreateEventPage = lazy(() => import('./pages/CreateEventPage.jsx'));
 const QrScannerPage = lazy(() => import('./pages/QrScannerPage.jsx'));
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage.jsx'));
+const OnboardingPage = lazy(() => import('./pages/OnboardingPage.jsx'));
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
@@ -63,6 +64,15 @@ export default function App() {
 
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/auth.html" element={<AuthPage />} />
+
+            <Route
+              path="/onboarding"
+              element={
+                <ProtectedRoute allowedRoles={['student', 'organizer', 'vendor']}>
+                  <OnboardingPage />
+                </ProtectedRoute>
+              }
+            />
 
             <Route
               path="/student-dashboard"

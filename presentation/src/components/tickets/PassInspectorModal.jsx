@@ -8,14 +8,12 @@ import { copyTextToClipboard, downloadCalendarIcs, downloadPassSvg, formatIsoTim
 
 export default function PassInspectorModal({ ticketId, onClose, onUpdated }) {
   const { state, cancelTicket } = useEventHub();
-  const [doorBoost, setDoorBoost] = useState(false);
   const [zoomQr, setZoomQr] = useState(false);
   const [copied, setCopied] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [feedbackBanner, setFeedbackBanner] = useState('');
 
   useEffect(() => {
-    setDoorBoost(false);
     setZoomQr(false);
     setCopied(false);
     setConfirmCancel(false);
@@ -88,7 +86,7 @@ export default function PassInspectorModal({ ticketId, onClose, onUpdated }) {
 
           {/* QR Stage */}
           <div
-            className={`qr-inspector-stage ${doorBoost ? 'is-boosted' : ''}`}
+            className="qr-inspector-stage"
             style={{
               padding: '1.25rem',
               borderRadius: 'var(--radius-lg)',
@@ -106,7 +104,7 @@ export default function PassInspectorModal({ ticketId, onClose, onUpdated }) {
             </div>
             <div>
               <p
-                className={doorBoost ? '' : 'text-gold-light'}
+                className="text-gold-light"
                 style={{ fontSize: '1.0625rem', fontWeight: 700, letterSpacing: '0.06em' }}
               >
                 {t.id}
@@ -134,15 +132,6 @@ export default function PassInspectorModal({ ticketId, onClose, onUpdated }) {
               >
                 <Icon name={copied ? 'Check' : 'Copy'} size={13} />
                 <span>{copied ? 'Copied!' : 'Copy Code'}</span>
-              </button>
-              <button
-                type="button"
-                id="modal-boost-btn"
-                className={`btn ${doorBoost ? 'btn-gold' : 'btn-outline'} btn-xs`}
-                onClick={() => setDoorBoost((prev) => !prev)}
-              >
-                <Icon name="Sun" size={13} />
-                <span>{doorBoost ? 'Brightness On' : 'Brighten QR'}</span>
               </button>
               <button
                 type="button"

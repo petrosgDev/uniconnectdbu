@@ -99,6 +99,7 @@ export default function Navbar({ activeKey = '' }) {
     const onFilterablePage =
       location.pathname === '/' ||
       location.pathname === ROUTES.events ||
+      location.pathname === ROUTES.posts ||
       location.pathname === '/organizers' ||
       location.pathname === '/organizer';
     const targetPath = onFilterablePage ? location.pathname : ROUTES.events;

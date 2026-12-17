@@ -11,6 +11,7 @@ const FRONTEND_DIST_DIR = path.resolve(__dirname, "presentation", "dist");
 const FRONTEND_PUBLIC_DIR = path.resolve(__dirname, "presentation", "public");
 const MAX_JSON_BYTES = 2 * 1024 * 1024;
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const LOCAL_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -95,6 +96,143 @@ const store = {
     updatedAt: null,
   },
 };
+const localSessions = new Map();
+
+function issueLocalSession(user) {
+  const token = crypto.randomBytes(32).toString("base64url");
+  localSessions.set(token, {
+    userId: user.id,
+    expiresAt: Date.now() + LOCAL_SESSION_TTL_MS,
+  });
+  return token;
+}
+
+function getLocalSessionUser(req) {
+  const authorization = String(req.headers.authorization || "");
+  const match = /^Bearer\s+([A-Za-z0-9_-]+)$/i.exec(authorization);
+  if (!match) return null;
+  const session = localSessions.get(match[1]);
+  if (!session) return null;
+  if (session.expiresAt <= Date.now()) {
+    localSessions.delete(match[1]);
+    return null;
+  }
+  return store.users.find((user) => user.id === session.userId) || null;
+}
+
+function normalizeStringList(value, fieldName) {
+  if (!Array.isArray(value) || value.length > 50) {
+    throw new Error(`${fieldName} must be a list of up to 50 items.`);
+  }
+  return [...new Set(value.map((item) => String(item).trim()).filter(Boolean))]
+    .map((item) => item.slice(0, 100));
+}
+
+function setBoundedString(user, body, key, maxLength) {
+  if (body[key] === undefined) return;
+  if (typeof body[key] !== "string" || body[key].length > maxLength) {
+    throw new Error(`${key} must be a string of ${maxLength} characters or fewer.`);
+  }
+  user[key] = body[key].trim();
+}
+
+function updateOnboardingUser(user, body) {
+  const studentFields = {
+    name: 120,
+    username: 30,
+    bio: 280,
+    phone: 40,
+    gender: 40,
+    college: 200,
+    department: 200,
+    campus: 120,
+    yearLevel: 80,
+    studentIdNumber: 64,
+    avatarUrl: 3_000_000,
+  };
+  const organizerFields = {
+    organizationName: 160,
+    organizationLogoUrl: 3_000_000,
+    organizationDescription: 500,
+    organizationCategory: 100,
+    contactEmail: 254,
+    contactPhone: 40,
+    vendorSubtype: 40,
+  };
+  const allowedFields = user.role === "organizer" ? organizerFields : studentFields;
+  Object.entries(allowedFields).forEach(([key, maxLength]) => setBoundedString(user, body, key, maxLength));
+
+  if (user.role === "student" && body.username !== undefined) {
+    if (!/^[a-zA-Z0-9._]{3,30}$/.test(user.username)) {
+      throw new Error("Username must be 3–30 characters using letters, numbers, periods, or underscores.");
+    }
+    const duplicate = store.users.some(
+      (candidate) =>
+        candidate.id !== user.id &&
+        String(candidate.username || "").toLowerCase() === user.username.toLowerCase()
+    );
+    if (duplicate) throw new Error("That username is already in use.");
+  }
+
+  const listFields =
+    user.role === "organizer"
+      ? ["vendorServices", "notificationPreferences"]
+      : ["interests", "eventPreferences", "followedOrganizations", "postPreferences", "notificationPreferences"];
+  listFields.forEach((key) => {
+    if (body[key] !== undefined) user[key] = normalizeStringList(body[key], key);
+  });
+
+  if (body.onboardingStep !== undefined) {
+    const step = Number(body.onboardingStep);
+    const maxSteps = user.role === "organizer" ? 5 : 9;
+    if (!Number.isInteger(step) || step < 0 || step > maxSteps) {
+      throw new Error("onboardingStep is outside the available steps.");
+    }
+    user.onboardingStep = step;
+  }
+  if (body.onboardingCompleted !== undefined) {
+    if (typeof body.onboardingCompleted !== "boolean") {
+      throw new Error("onboardingCompleted must be a boolean.");
+    }
+    user.onboardingCompleted = body.onboardingCompleted;
+  }
+
+  if (user.role === "student") {
+    const completedFields = [
+      user.name,
+      user.username,
+      user.avatarUrl,
+      user.bio,
+      user.phone,
+      user.gender,
+      user.college,
+      user.department,
+      user.yearLevel,
+      user.campus,
+      user.studentIdNumber,
+      user.interests && user.interests.length,
+      user.eventPreferences && user.eventPreferences.length,
+      user.followedOrganizations && user.followedOrganizations.length,
+      user.postPreferences && user.postPreferences.length,
+    ];
+    user.profileCompletion = Math.round(
+      (completedFields.filter((value) => Boolean(value && String(value).trim())).length / completedFields.length) * 100
+    );
+  } else {
+    const completedFields = [
+      user.organizationName,
+      user.organizationLogoUrl,
+      user.organizationDescription,
+      user.organizationCategory,
+      user.contactEmail || user.email,
+      user.contactPhone || user.phone,
+    ];
+    user.profileCompletion = Math.round(
+      (completedFields.filter((value) => Boolean(value && String(value).trim())).length / completedFields.length) * 100
+    );
+  }
+  user.updatedAt = new Date().toISOString();
+}
 
 function recordLog(action, actor) {
   store.logs.unshift({
@@ -251,6 +389,14 @@ async function handleApiRequest(req, res, parsedUrl) {
       return true;
     }
 
+    if (method === "POST" && pathname === "/api/auth/logout") {
+      const authorization = String(req.headers.authorization || "");
+      const match = /^Bearer\s+([A-Za-z0-9_-]+)$/i.exec(authorization);
+      if (match) localSessions.delete(match[1]);
+      sendJson(res, 200, { ok: true });
+      return true;
+    }
+
     if (method === "GET" && pathname === "/api/auth/users") {
       sendJson(res, 200, store.users.map(sanitizeUser));
       return true;
@@ -288,7 +434,11 @@ async function handleApiRequest(req, res, parsedUrl) {
         return true;
       }
       found.lastLoginAt = new Date().toISOString();
-      sendJson(res, 200, { ok: true, user: sanitizeUser(found) });
+      sendJson(res, 200, {
+        ok: true,
+        user: sanitizeUser(found),
+        sessionToken: issueLocalSession(found),
+      });
       return true;
     }
 
@@ -326,7 +476,40 @@ async function handleApiRequest(req, res, parsedUrl) {
         lastLoginAt: new Date().toISOString(),
       };
       store.users.push(newUser);
-      sendJson(res, 201, { ok: true, user: sanitizeUser(newUser) });
+      sendJson(res, 201, {
+        ok: true,
+        user: sanitizeUser(newUser),
+        sessionToken: issueLocalSession(newUser),
+      });
+      return true;
+    }
+
+    if (pathname === "/api/onboarding") {
+      const user = getLocalSessionUser(req);
+      if (!user) {
+        sendJson(res, 401, { ok: false, message: "Sign in again to continue onboarding." });
+        return true;
+      }
+      if (user.role === "admin") {
+        sendJson(res, 403, { ok: false, message: "Administrator accounts do not use member onboarding." });
+        return true;
+      }
+      if (method === "GET") {
+        sendJson(res, 200, { ok: true, user: sanitizeUser(user) });
+        return true;
+      }
+      if (method === "PATCH") {
+        const body = await readJsonBody(req);
+        try {
+          updateOnboardingUser(user, body);
+        } catch (error) {
+          sendJson(res, 400, { ok: false, message: error.message });
+          return true;
+        }
+        sendJson(res, 200, { ok: true, user: sanitizeUser(user) });
+        return true;
+      }
+      sendJson(res, 405, { ok: false, message: "Method not allowed." });
       return true;
     }
 
