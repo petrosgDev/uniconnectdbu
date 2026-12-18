@@ -492,9 +492,9 @@ img {
 }
 
 .brand-logo-img {
-  height: 2.375rem;
+  height: 2.5rem;
   width: auto;
-  max-width: 4.5rem;
+  max-width: none;
   flex-shrink: 0;
   display: block;
   object-fit: contain;
@@ -502,11 +502,11 @@ img {
   background: transparent;
   padding: 0;
   border: none;
-  border-radius: 0.5rem;
+  border-radius: 0;
 }
 
 .brand-wordmark.dash-brand .brand-logo-img {
-  height: 2rem;
+  height: 2.125rem;
   padding: 0;
 }
 
@@ -830,7 +830,9 @@ img {
 }
 
 .unicef-brand-mark .brand-logo-img {
-  border-radius: 9999px;
+  height: 2.75rem;
+  border-radius: 0;
+  background: transparent;
 }
 
 .unicef-brand-sep {
@@ -3712,8 +3714,9 @@ img {
 }
 
 .footer-brand .brand-logo-img {
-  height: 2.75rem;
+  height: 3rem;
   padding: 0;
+  border-radius: 0;
 }
 
 .footer-brand .brand-wordmark-text span {

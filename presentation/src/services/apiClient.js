@@ -4,6 +4,7 @@ import EventHubData from '../data/eventHubData.js';
 import { UNIVERSITY_ORGANIZATION_GROUPS } from '../data/universityOrganizations.js';
 
 const STORAGE_KEY = 'eventhub_dbu_vanilla_state_v2';
+const SEED_VERSION = 3;
 const API_OVERRIDE_KEY = 'eventhub_api_base_override';
 const API_SESSION_KEY = 'eventhub_api_session_token';
 const PROD_BACKEND_API = 'https://eventhubdbu.onrender.com/api';
@@ -133,6 +134,7 @@ export function escapeHtml(str) {
 
 export function defaultState() {
   return {
+    seedVersion: SEED_VERSION,
     events: JSON.parse(JSON.stringify(EventHubData.SAMPLE_EVENTS || [])).map(applyOfficialSampleImage),
     tickets: [],
     certificates: [],
@@ -210,19 +212,33 @@ function applySampleRegistrationDefaults(evt) {
   return next;
 }
 
+function mergeMissingById(existing = [], seeded = []) {
+  const seen = new Set(existing.map((item) => item && item.id).filter(Boolean));
+  const missing = seeded.filter((item) => item && item.id && !seen.has(item.id));
+  return missing.length ? [...existing, ...missing] : existing;
+}
+
 export function loadLocalState() {
   try {
     const raw = typeof window !== 'undefined' && window.localStorage ? window.localStorage.getItem(STORAGE_KEY) : null;
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
     const base = defaultState();
-    const mergedEvents = (Array.isArray(parsed.events) && parsed.events.length ? parsed.events : base.events)
+    const needsSeedUpgrade = Number(parsed.seedVersion || 0) < SEED_VERSION;
+    const rawEvents = Array.isArray(parsed.events) && parsed.events.length
+      ? (needsSeedUpgrade ? mergeMissingById(parsed.events, base.events) : parsed.events)
+      : base.events;
+    const mergedEvents = rawEvents
       .map(applyOfficialSampleImage)
       .map(applySampleRegistrationDefaults);
+    const mergedVendorPosts = Array.isArray(parsed.vendorPosts) && parsed.vendorPosts.length
+      ? (needsSeedUpgrade ? mergeMissingById(parsed.vendorPosts, base.vendorPosts) : parsed.vendorPosts)
+      : base.vendorPosts;
     const isAuth = Boolean(parsed.isAuthenticated && parsed.currentUser && parsed.currentUser.email);
-    return {
+    const nextState = {
       ...base,
       ...parsed,
+      seedVersion: SEED_VERSION,
       events: mergedEvents,
       tickets: Array.isArray(parsed.tickets) ? parsed.tickets : [],
       certificates: Array.isArray(parsed.certificates) ? parsed.certificates : [],
@@ -237,10 +253,7 @@ export function loadLocalState() {
         Array.isArray(parsed.vendorFollowerRecords)
           ? parsed.vendorFollowerRecords
           : base.vendorFollowerRecords,
-      vendorPosts:
-        Array.isArray(parsed.vendorPosts) && parsed.vendorPosts.length
-          ? parsed.vendorPosts
-          : base.vendorPosts,
+      vendorPosts: mergedVendorPosts,
       postComments:
         Array.isArray(parsed.postComments)
           ? parsed.postComments
@@ -268,6 +281,8 @@ export function loadLocalState() {
       scanLogs: Array.isArray(parsed.scanLogs) ? parsed.scanLogs : [],
       favorites: parsed.favorites && typeof parsed.favorites === 'object' ? parsed.favorites : { events: [], posts: [] },
     };
+    if (needsSeedUpgrade) saveLocalState(nextState);
+    return nextState;
   } catch (_) {
     return defaultState();
   }

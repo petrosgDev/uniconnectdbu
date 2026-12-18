@@ -28,7 +28,7 @@ export const ROUTES = {
   admin: '/admin-dashboard',
 };
 
-export const BRAND_LOGO_SRC = '/assets/aistudio/image_abd70453.png';
+export const BRAND_LOGO_SRC = '/images/dbu-logo.png';
 
 export function routeForRole(role) {
   if (role === 'admin') return ROUTES.admin;
