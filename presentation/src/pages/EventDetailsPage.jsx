@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ROUTES } from '../config/routes.js';
 import {
@@ -24,6 +24,10 @@ export default function EventDetailsPage() {
 
   const searchParams = new URLSearchParams(location.search || '');
   const eventId = searchParams.get('id') || (params.id ? decodeURIComponent(params.id) : '');
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [eventId]);
 
   const event = (state.events || []).find((e) => e.id === eventId) || null;
   const [feedback, setFeedback] = useState(null);

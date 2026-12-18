@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ROUTES } from '../../config/routes.js';
 import {
   computeAvailableSeats,
@@ -12,14 +12,20 @@ import Icon from '../common/Icon.jsx';
 
 export default function EventCard({ event, showPoster = true, showDetails = false }) {
   const { state } = useEventHub();
+  const navigate = useNavigate();
   const detailUrl = ROUTES.eventDetails(event.id);
   const priceLabel = event.priceEtb === 0 ? 'Free' : `${event.priceEtb} ETB`;
   const vendor = showPoster ? findVendorProfile(event.organizer, state) : null;
   const vendorUrl = ROUTES.vendorProfile((vendor && vendor.slug) || event.organizer);
   const seats = showDetails ? computeAvailableSeats(event) : null;
 
+  const handleCardClick = (e) => {
+    if (e.target.closest('a, button')) return;
+    navigate(detailUrl);
+  };
+
   return (
-    <article className="event-card">
+    <article className="event-card" onClick={handleCardClick}>
       <Link to={detailUrl} className="event-card-media">
         <img
           src={normalizeImagePath(event.image)}
@@ -51,7 +57,7 @@ export default function EventCard({ event, showPoster = true, showDetails = fals
         </Link>
         <p className="event-desc">{event.description}</p>
         {showDetails ? (
-          <div className="event-card-details">
+          <Link to={detailUrl} className="event-card-details">
             <div className="event-detail-row">
               <Icon name="Calendar" size={14} className="event-detail-ico" />
               <span>
@@ -82,23 +88,11 @@ export default function EventCard({ event, showPoster = true, showDetails = fals
                 <span style={{ width: `${seats.fillPercent}%` }}></span>
               </div>
             </div>
-          </div>
+          </Link>
         ) : null}
         <div className="event-card-footer">
-          {showDetails ? (
-            <>
-              <EventRatingBadge eventId={event.id} />
-              <Link to={detailUrl} className="event-detail-cta">
-                <span>View Details</span>
-                <Icon name="ArrowRight" size={14} />
-              </Link>
-            </>
-          ) : (
-            <>
-              <span className="event-card-meta-text">{event.campus || event.venueZone || 'Main Campus'}</span>
-              <EventRatingBadge eventId={event.id} />
-            </>
-          )}
+          <span className="event-card-meta-text">{event.campus || event.venueZone || 'Main Campus'}</span>
+          <EventRatingBadge eventId={event.id} />
         </div>
       </div>
     </article>
