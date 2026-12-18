@@ -232,133 +232,134 @@ export default function VendorProfilePage() {
 
   return (
     <PublicLayout activeKey="organizations">
-      <div className="vendor-profile-page">
-        <div className="vendor-cover-banner">
-          <img
-            src={normalizeImagePath(vendor.coverImage)}
-            alt={`${vendor.organizationName} cover`}
-            referrerPolicy="no-referrer"
-          />
-          <div className="vendor-cover-scrim" aria-hidden="true"></div>
-        </div>
-
-        <div className="container">
-          <div className="vendor-profile-header">
-            <div className="vendor-profile-top-row">
-              <div className="vendor-avatar-shell">
-                <img
-                  src={normalizeImagePath(vendor.avatar)}
-                  alt={vendor.organizationName}
-                  className="vendor-profile-avatar"
-                  referrerPolicy="no-referrer"
-                />
-              </div>
-
-              <div className="vendor-profile-actions">
-                <button
-                  type="button"
-                  id="follow-vendor-btn"
-                  className={`btn btn-sm ${isAuthenticated && vendor.isFollowed ? 'btn-outline' : 'btn-gold'}`}
-                  onClick={() => {
-                    if (!isAuthenticated) {
-                      navigate(`${ROUTES.auth}?next=${encodeURIComponent(location.pathname + (location.search || ''))}`);
-                      return;
-                    }
-                    toggleFollowVendor(vendor.slug);
-                  }}
-                >
-                  <Icon name={isAuthenticated && vendor.isFollowed ? 'Check' : 'UserPlus'} size={15} />
-                  <span>{isAuthenticated && vendor.isFollowed ? 'Following' : 'Follow'}</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  onClick={() => {
-                    if (navigator.clipboard) {
-                      navigator.clipboard.writeText(window.location.href).catch(() => {});
-                    }
-                    setCopiedMsg('Profile link copied.');
-                    setTimeout(() => setCopiedMsg(''), 2000);
-                  }}
-                >
-                  <Icon name="Share2" size={14} />
-                  <span>{copiedMsg || 'Share Profile'}</span>
-                </button>
-                {isOwner ? (
-                  <Link to={`${ROUTES.organizer}?section=posts`} className="btn btn-outline btn-sm">
-                    <Icon name="Edit3" size={14} />
-                    <span>Create Post</span>
-                  </Link>
-                ) : null}
-                <Link to={ROUTES.organizers || '/organizers'} className="btn btn-outline btn-sm">
-                  All Organizers
-                </Link>
-              </div>
+      <section className="section section-surface vendor-profile-page">
+        <div className="container vendor-profile-container">
+          <div className="vendor-profile-card">
+            <div className="vendor-cover-banner">
+              <img
+                src={normalizeImagePath(vendor.coverImage)}
+                alt={`${vendor.organizationName} cover`}
+                referrerPolicy="no-referrer"
+              />
+              <div className="vendor-cover-scrim" aria-hidden="true"></div>
             </div>
 
-            <div className="vendor-identity-block">
-              <div className="vendor-title-line">
-                <h1 className="vendor-profile-name">{vendor.organizationName}</h1>
-                {vendor.verificationStatus === 'verified' ? (
-                  <span className="vendor-verified-pill">
-                    <Icon name="CheckCircle2" size={14} />
-                    <span>Verified Host</span>
-                  </span>
-                ) : null}
-              </div>
-              <p className="vendor-profile-handle">
-                {vendor.handle} · {vendor.college || 'Debre Birhan University'} · {vendor.campus}
-              </p>
-              {vendor.tagline ? <p className="vendor-profile-tagline">{vendor.tagline}</p> : null}
-              <p className="vendor-profile-bio">{vendor.description}</p>
+            <div className="vendor-profile-header">
+              <div className="vendor-profile-top-row">
+                <div className="vendor-avatar-shell">
+                  <img
+                    src={normalizeImagePath(vendor.avatar)}
+                    alt={vendor.organizationName}
+                    className="vendor-profile-avatar"
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
 
-              <div className="vendor-social-links">
-                {vendor.website ? (
-                  <a href={vendor.website} target="_blank" rel="noreferrer" className="vendor-social-chip">
-                    <Icon name="Globe" size={14} />
-                    <span>{vendor.website.replace(/^https?:\/\//, '')}</span>
-                  </a>
-                ) : null}
-                {vendor.telegram ? (
-                  <span className="vendor-social-chip">
-                    <Icon name="Send" size={14} />
-                    <span>Telegram: {vendor.telegram}</span>
-                  </span>
-                ) : null}
-                {vendor.instagram ? (
-                  <span className="vendor-social-chip">
-                    <Icon name="AtSign" size={14} />
-                    <span>{vendor.instagram}</span>
-                  </span>
-                ) : null}
-                {vendor.contactEmail ? (
-                  <span className="vendor-social-chip">
-                    <Icon name="Mail" size={14} />
-                    <span>{vendor.contactEmail}</span>
-                  </span>
-                ) : null}
+                <div className="vendor-profile-actions">
+                  <button
+                    type="button"
+                    id="follow-vendor-btn"
+                    className={`btn btn-sm ${isAuthenticated && vendor.isFollowed ? 'btn-outline' : 'btn-gold'}`}
+                    onClick={() => {
+                      if (!isAuthenticated) {
+                        navigate(`${ROUTES.auth}?next=${encodeURIComponent(location.pathname + (location.search || ''))}`);
+                        return;
+                      }
+                      toggleFollowVendor(vendor.slug);
+                    }}
+                  >
+                    <Icon name={isAuthenticated && vendor.isFollowed ? 'Check' : 'UserPlus'} size={15} />
+                    <span>{isAuthenticated && vendor.isFollowed ? 'Following' : 'Follow'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => {
+                      if (navigator.clipboard) {
+                        navigator.clipboard.writeText(window.location.href).catch(() => {});
+                      }
+                      setCopiedMsg('Copied');
+                      setTimeout(() => setCopiedMsg(''), 2000);
+                    }}
+                  >
+                    <Icon name={copiedMsg ? 'Check' : 'Share2'} size={14} />
+                    <span>{copiedMsg || 'Share'}</span>
+                  </button>
+                  {isOwner ? (
+                    <Link to={`${ROUTES.organizer}?section=posts`} className="btn btn-outline btn-sm">
+                      <Icon name="Edit3" size={14} />
+                      <span>Create Post</span>
+                    </Link>
+                  ) : null}
+                  <Link to={ROUTES.organizers || '/organizers'} className="btn btn-outline btn-sm">
+                    All Organizers
+                  </Link>
+                </div>
               </div>
 
-              <div className="vendor-stats-bar">
-                <div className="vendor-stat-item">
-                  <span className="vendor-stat-val">{socialPosts.length}</span>
-                  <span className="vendor-stat-lbl">Social Posts</span>
+              <div className="vendor-identity-block">
+                <h1 className="vendor-profile-name">
+                  {vendor.organizationName}
+                  {vendor.verificationStatus === 'verified' ? (
+                    <span className="vendor-verified-check" title="Verified Host" aria-label="Verified Host">
+                      <Icon name="CheckCircle2" size={19} />
+                    </span>
+                  ) : null}
+                </h1>
+                <p className="vendor-profile-handle">
+                  {vendor.handle} · {vendor.college || 'Debre Birhan University'} · {vendor.campus}
+                </p>
+                {vendor.tagline ? <p className="vendor-profile-tagline">{vendor.tagline}</p> : null}
+                <p className="vendor-profile-bio">{vendor.description}</p>
+
+                <div className="vendor-social-links">
+                  {vendor.website ? (
+                    <a href={vendor.website} target="_blank" rel="noreferrer" className="vendor-social-chip">
+                      <Icon name="Globe" size={14} />
+                      <span>{vendor.website.replace(/^https?:\/\//, '')}</span>
+                    </a>
+                  ) : null}
+                  {vendor.telegram ? (
+                    <span className="vendor-social-chip">
+                      <Icon name="Send" size={14} />
+                      <span>{vendor.telegram}</span>
+                    </span>
+                  ) : null}
+                  {vendor.instagram ? (
+                    <span className="vendor-social-chip">
+                      <Icon name="AtSign" size={14} />
+                      <span>{vendor.instagram}</span>
+                    </span>
+                  ) : null}
+                  {vendor.contactEmail ? (
+                    <a href={`mailto:${vendor.contactEmail}`} className="vendor-social-chip">
+                      <Icon name="Mail" size={14} />
+                      <span>{vendor.contactEmail}</span>
+                    </a>
+                  ) : null}
                 </div>
-                <div className="vendor-stat-item">
-                  <span className="vendor-stat-val">{vendor.postsCount}</span>
-                  <span className="vendor-stat-lbl">Published Events</span>
-                </div>
-                <div className="vendor-stat-item">
-                  <span className="vendor-stat-val">{vendor.followersDisplay}</span>
-                  <span className="vendor-stat-lbl">Followers</span>
-                </div>
-                <div className="vendor-stat-item">
-                  <span className="vendor-stat-val">
-                    {vendor.ratingAvg ? `${vendor.ratingAvg} ★` : '—'}
-                  </span>
-                  <span className="vendor-stat-lbl">
-                    {vendor.ratingCount > 0 ? `${vendor.ratingCount} Reviews` : 'Rating'}
-                  </span>
+
+                <div className="vendor-stats-bar">
+                  <div className="vendor-stat-item">
+                    <span className="vendor-stat-val">{socialPosts.length}</span>
+                    <span className="vendor-stat-lbl">Posts</span>
+                  </div>
+                  <div className="vendor-stat-item">
+                    <span className="vendor-stat-val">{vendor.postsCount}</span>
+                    <span className="vendor-stat-lbl">Events</span>
+                  </div>
+                  <div className="vendor-stat-item">
+                    <span className="vendor-stat-val">{vendor.followersDisplay}</span>
+                    <span className="vendor-stat-lbl">Followers</span>
+                  </div>
+                  <div className="vendor-stat-item">
+                    <span className="vendor-stat-val">
+                      {vendor.ratingAvg ? `${vendor.ratingAvg} ★` : '—'}
+                    </span>
+                    <span className="vendor-stat-lbl">
+                      {vendor.ratingCount > 0 ? `${vendor.ratingCount} Review${vendor.ratingCount === 1 ? '' : 's'}` : 'Rating'}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -400,7 +401,7 @@ export default function VendorProfilePage() {
                   ))}
                 </div>
               ) : (
-                <div className="empty-showcase-box">
+                <div className="vendor-profile-empty">
                   <h2 className="empty-showcase-title">No social posts yet</h2>
                   <p className="text-muted empty-showcase-desc">
                     {vendor.organizationName} has not shared any feed posts yet. Check their Events tab for campus listings.
@@ -420,13 +421,13 @@ export default function VendorProfilePage() {
               (() => {
                 const list = activeTab === 'upcoming' ? vendor.upcomingEvents : vendor.publicEvents;
                 return list.length ? (
-                  <div className="events-grid">
+                  <div className="vendor-events-grid">
                     {list.map((evt) => (
                       <EventCard key={evt.id} event={evt} showPoster={false} />
                     ))}
                   </div>
                 ) : (
-                  <div className="empty-showcase-box">
+                  <div className="vendor-profile-empty">
                     <h2 className="empty-showcase-title">No {activeTab === 'upcoming' ? 'upcoming ' : ''}events yet</h2>
                     <p className="text-muted empty-showcase-desc">
                       {vendor.organizationName} has not published any {activeTab === 'upcoming' ? 'upcoming ' : ''}events yet.
@@ -449,7 +450,7 @@ export default function VendorProfilePage() {
                   ))}
                 </div>
               ) : (
-                <div className="empty-showcase-box">
+                <div className="vendor-profile-empty">
                   <h2 className="empty-showcase-title">No updates posted yet</h2>
                   <p className="text-muted empty-showcase-desc">
                     Check back for announcements from {vendor.organizationName}.
@@ -475,7 +476,7 @@ export default function VendorProfilePage() {
                   ))}
                 </div>
               ) : (
-                <div className="empty-showcase-box">
+                <div className="vendor-profile-empty">
                   <h2 className="empty-showcase-title">No student reviews yet</h2>
                   <p className="text-muted empty-showcase-desc">
                     Verified reviews from checked-in attendees will appear here.
@@ -483,38 +484,40 @@ export default function VendorProfilePage() {
                 </div>
               )
             ) : (
-              <div className="vendor-about-grid">
-                <div>
-                  <p className="text-muted">Organization Name</p>
-                  <p style={{ fontWeight: 600, marginTop: '0.2rem' }}>{vendor.organizationName}</p>
-                </div>
-                <div>
-                  <p className="text-muted">Campus Location</p>
-                  <p style={{ fontWeight: 600, marginTop: '0.2rem' }}>{vendor.campus}</p>
-                </div>
-                <div>
-                  <p className="text-muted">College / Department</p>
-                  <p style={{ fontWeight: 600, marginTop: '0.2rem' }}>{vendor.college || 'Debre Birhan University'}</p>
-                </div>
-                <div>
-                  <p className="text-muted">Lead Coordinator</p>
-                  <p style={{ fontWeight: 600, marginTop: '0.2rem' }}>{vendor.contactPerson || 'Campus Host'}</p>
-                </div>
-                <div>
-                  <p className="text-muted">Contact Email</p>
-                  <p style={{ fontWeight: 600, marginTop: '0.2rem' }}>{vendor.contactEmail || 'events@dbu.edu.et'}</p>
-                </div>
-                {vendor.contactPhone ? (
+              <div className="vendor-about-card">
+                <div className="vendor-about-grid">
                   <div>
-                    <p className="text-muted">Contact Phone</p>
-                    <p style={{ fontWeight: 600, marginTop: '0.2rem' }}>{vendor.contactPhone}</p>
+                    <p className="text-muted">Organization Name</p>
+                    <p className="vendor-about-val">{vendor.organizationName}</p>
                   </div>
-                ) : null}
+                  <div>
+                    <p className="text-muted">Campus Location</p>
+                    <p className="vendor-about-val">{vendor.campus}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted">College / Department</p>
+                    <p className="vendor-about-val">{vendor.college || 'Debre Birhan University'}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted">Lead Coordinator</p>
+                    <p className="vendor-about-val">{vendor.contactPerson || 'Campus Host'}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted">Contact Email</p>
+                    <p className="vendor-about-val">{vendor.contactEmail || 'events@dbu.edu.et'}</p>
+                  </div>
+                  {vendor.contactPhone ? (
+                    <div>
+                      <p className="text-muted">Contact Phone</p>
+                      <p className="vendor-about-val">{vendor.contactPhone}</p>
+                    </div>
+                  ) : null}
+                </div>
               </div>
             )}
           </div>
         </div>
-      </div>
+      </section>
     </PublicLayout>
   );
 }
