@@ -85,7 +85,12 @@ export default function EventDetailsPage() {
 
   const related = (state.events || [])
     .filter((e) => e.id !== event.id && e.status === 'approved')
-    .sort((a, b) => (a.category === event.category ? -1 : b.category === event.category ? 1 : 0))
+    .sort((a, b) => {
+      const score = (item) =>
+        (item.category === event.category ? 2 : 0) +
+        ((item.campus || '') === (event.campus || '') ? 1 : 0);
+      return score(b) - score(a);
+    })
     .slice(0, 3);
 
   return (
@@ -446,7 +451,7 @@ export default function EventDetailsPage() {
             </div>
             <div className="events-grid">
               {related.map((ev) => (
-                <EventCard key={ev.id} event={ev} />
+                <EventCard key={ev.id} event={ev} showDetails />
               ))}
             </div>
           </div>
