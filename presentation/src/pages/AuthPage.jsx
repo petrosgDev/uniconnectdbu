@@ -68,9 +68,9 @@ export default function AuthPage() {
     }
   }, [clerkState.enabled, clerkState.user, mode]);
 
-  const destinationForUser = (user) => {
+  const destinationForUser = (user, { isNewAccount = false } = {}) => {
     const r = user && user.role;
-    if (user && r !== 'admin' && !user.onboardingCompleted) {
+    if (isNewAccount && user && r !== 'admin') {
       return safeNext ? `${ROUTES.onboarding}?next=${encodeURIComponent(safeNext)}` : ROUTES.onboarding;
     }
     if (safeNext) {
@@ -137,7 +137,7 @@ export default function AuthPage() {
         setError(res.message);
         return;
       }
-      navigate(destinationForUser(res.user));
+      navigate(destinationForUser(res.user, { isNewAccount: true }));
       return;
     }
 

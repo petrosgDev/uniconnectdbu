@@ -87,6 +87,8 @@ const store = {
   logs: clone(EventHubData.INITIAL_GOVERNANCE_LOGS || []),
   users: clone(EventHubData.DEFAULT_USERS || []).map((u) => ({
     ...u,
+    onboardingCompleted: true,
+    onboardingStep: u.role === "organizer" ? 3 : 5,
     authProvider: "local",
   })),
   themeSettings: {
@@ -472,6 +474,8 @@ async function handleApiRequest(req, res, parsedUrl) {
         verificationStatus: role === "organizer" ? "pending" : undefined,
         studentIdNumber: `DBU/${(Math.abs(crypto.randomInt(1000, 9999)))}/26`,
         authProvider: "local",
+        onboardingCompleted: false,
+        onboardingStep: 0,
         createdAt: new Date().toISOString(),
         lastLoginAt: new Date().toISOString(),
       };

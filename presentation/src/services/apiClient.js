@@ -371,19 +371,71 @@ async function requestOnboarding(method = 'GET', body = undefined) {
   return payload.user;
 }
 
+function computeClientProfileCompletion(user = {}) {
+  const isOrg = user.role === 'organizer' || user.role === 'vendor';
+  const checks = isOrg
+    ? [
+        Boolean(String(user.organizationName || '').trim()),
+        Boolean(String(user.organizationCategory || '').trim()),
+        Boolean(String(user.organizationDescription || '').trim()),
+        Boolean(String(user.contactEmail || user.email || '').trim()),
+        Boolean(user.organizationLogoUrl),
+      ]
+    : [
+        Boolean(String(user.name || '').trim()),
+        Boolean(String(user.username || '').trim()),
+        Boolean(String(user.campus || '').trim()),
+        Boolean(String(user.yearLevel || '').trim()),
+        Boolean(String(user.department || '').trim()),
+        Array.isArray(user.interests) && user.interests.length > 0,
+        Array.isArray(user.followedOrganizations) && user.followedOrganizations.length > 0,
+      ];
+  const filled = checks.filter(Boolean).length;
+  return checks.length ? Math.round((filled / checks.length) * 100) : 0;
+}
+
 export async function loadOnboardingProfile() {
-  return requestOnboarding();
+  try {
+    return await requestOnboarding('GET');
+  } catch (_) {
+    const state = loadLocalState();
+    if (state.currentUser) {
+      return {
+        ...state.currentUser,
+        profileCompletion:
+          state.currentUser.profileCompletion ?? computeClientProfileCompletion(state.currentUser),
+      };
+    }
+    throw new Error('Could not load your profile.');
+  }
 }
 
 export async function saveOnboardingProgress(updates) {
-  const remoteUser = await requestOnboarding('PATCH', updates);
   const state = loadLocalState();
-  state.currentUser = { ...state.currentUser, ...remoteUser };
-  if (Array.isArray(remoteUser.followedOrganizations)) {
-    state.followedVendors = toVendorSlugs(remoteUser.followedOrganizations);
+  const localMerged = {
+    ...(state.currentUser || {}),
+    ...updates,
+  };
+  localMerged.profileCompletion = computeClientProfileCompletion(localMerged);
+  state.currentUser = localMerged;
+  if (Array.isArray(localMerged.followedOrganizations)) {
+    state.followedVendors = toVendorSlugs(localMerged.followedOrganizations);
   }
   saveLocalState(state);
-  return remoteUser;
+
+  try {
+    const remoteUser = await requestOnboarding('PATCH', updates);
+    const refreshed = loadLocalState();
+    const merged = { ...refreshed.currentUser, ...remoteUser };
+    refreshed.currentUser = merged;
+    if (Array.isArray(merged.followedOrganizations)) {
+      refreshed.followedVendors = toVendorSlugs(merged.followedOrganizations);
+    }
+    saveLocalState(refreshed);
+    return merged;
+  } catch (_) {
+    return localMerged;
+  }
 }
 
 export async function signOutBackendSession() {

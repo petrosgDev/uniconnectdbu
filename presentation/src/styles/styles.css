@@ -1993,11 +1993,14 @@ img {
   border: 1px solid var(--hairline);
   background: var(--card);
   box-shadow: var(--card-shadow);
-  transition: border-color 150ms ease, transform 180ms var(--ease-out);
+  transition: border-color 180ms ease, transform 200ms var(--ease-out), box-shadow 200ms ease;
 }
 
-.event-card:hover {
-  border-color: var(--border-active);
+.event-card:hover,
+.event-card:focus-within {
+  transform: translateY(-3px);
+  border-color: var(--dm-blue, var(--gold));
+  box-shadow: var(--dm-hover-shadow, 0 14px 30px rgba(15, 75, 125, 0.1));
 }
 
 .event-card-media {
@@ -2012,6 +2015,11 @@ img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 320ms var(--ease-out);
+}
+
+.event-card:hover .event-card-media img {
+  transform: scale(1.045);
 }
 
 .event-badge-cat {
@@ -5957,6 +5965,13 @@ a.table-primary-title:hover {
   display: flex;
   flex-direction: column;
   gap: 0.875rem;
+  transition: border-color 180ms ease, transform 200ms var(--ease-out), box-shadow 200ms ease;
+}
+
+.social-post-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--dm-blue, var(--gold));
+  box-shadow: var(--dm-hover-shadow, 0 14px 30px rgba(15, 75, 125, 0.1));
 }
 
 .social-post-head {
@@ -6029,6 +6044,11 @@ a.table-primary-title:hover {
   max-height: 22rem;
   object-fit: cover;
   display: block;
+  transition: transform 320ms var(--ease-out);
+}
+
+.social-post-card:hover .social-post-media img {
+  transform: scale(1.03);
 }
 
 .social-post-linked-evt {
@@ -8411,13 +8431,15 @@ input[type="checkbox"]:not(.sr-only):focus-visible {
 }
 
 #landing-unicef .category-circle-ring {
-  background: rgba(18, 103, 158, 0.08);
-  border-color: rgba(18, 103, 158, 0.28);
-  color: #0B74A8;
+  background: transparent;
+  border-color: var(--hairline-strong);
+  color: var(--ink);
 }
 
-:root:not([data-theme="light"]) #landing-unicef .category-circle-ring {
-  color: #12679E;
+:root[data-theme="light"] #landing-unicef .category-circle-ring {
+  background: #FFFFFF;
+  border-color: var(--dm-border);
+  color: var(--dm-ink);
 }
 
 #landing-unicef .category-circle-item:hover .category-circle-ring,
@@ -8425,6 +8447,26 @@ input[type="checkbox"]:not(.sr-only):focus-visible {
   background: var(--unicef-blue);
   border-color: var(--unicef-blue);
   color: #FFFFFF;
+}
+
+#landing-unicef .category-circle-count {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--dm-muted);
+}
+
+#landing-unicef .event-card {
+  border-radius: 0.75rem;
+  border-color: var(--dm-border);
+  background: var(--dm-card);
+  box-shadow: var(--dm-shadow);
+}
+
+#landing-unicef .event-card:hover,
+#landing-unicef .event-card:focus-within {
+  transform: translateY(-3px);
+  border-color: var(--dm-blue);
+  box-shadow: var(--dm-hover-shadow);
 }
 
 #landing-unicef .how-connector-fill,
@@ -10011,7 +10053,17 @@ body {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--dm-border) !important;
+  border-radius: 0.75rem !important;
+  background: var(--dm-card) !important;
   box-shadow: var(--dm-shadow);
+  transition: transform 200ms var(--ease-out), border-color 180ms ease, box-shadow 200ms ease;
+}
+
+.home-posts-grid .social-post-card:hover,
+.home-posts-grid .social-post-card:focus-within {
+  transform: translateY(-3px);
+  border-color: var(--dm-blue) !important;
+  box-shadow: var(--dm-hover-shadow);
 }
 
 .home-posts-grid .social-post-linked-evt {
@@ -10025,6 +10077,11 @@ body {
 
 .home-posts-grid .social-post-media img {
   max-height: 15rem !important;
+  transition: transform 320ms var(--ease-out);
+}
+
+.home-posts-grid .social-post-card:hover .social-post-media img {
+  transform: scale(1.04);
 }
 
 /* ==================== AUTOMATED CERTIFICATE STUDIO & PREVIEW ==================== */

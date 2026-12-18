@@ -72,7 +72,7 @@ export default function SocialPostCard({
   const repostsTotal = post.repostsCount || 6;
 
   return (
-    <article className="social-post-card" style={{ background: 'var(--card)', borderRadius: 'var(--radius-lg)', padding: '1rem 1rem 0.5rem 1rem', marginBottom: '1rem', border: 'none' }}>
+    <article className="social-post-card" style={{ background: 'var(--card)', borderRadius: 'var(--radius-lg)', padding: '1rem 1rem 0.5rem 1rem', marginBottom: '1rem' }}>
       {/* LinkedIn Style Header */}
       <div className="social-post-head" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.75rem' }}>
         <Link to={profileUrl} className="social-post-author" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', textDecoration: 'none', minWidth: 0, flex: 1 }}>

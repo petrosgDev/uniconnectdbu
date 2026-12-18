@@ -352,12 +352,9 @@ export default function HomePage() {
       {/* 04 EXPLORE BY CATEGORY */}
       <section id="categories" className="section section-surface">
         <div className="container">
-          <div className="section-header-row">
+          <div className="section-header-row section-header-row--compact">
             <div className="section-header-copy">
               <h2 className="section-title">Explore by Category</h2>
-              <p className="section-desc">
-                Browse artificial intelligence labs, robotics builds, business pitch nights, highland arts, and career expos across Debre Birhan University.
-              </p>
             </div>
             <Link to={ROUTES.events} className="inline-gold-link">
               <span>Browse all {allCategories.length} categories</span>
