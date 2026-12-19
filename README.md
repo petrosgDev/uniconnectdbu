@@ -1,65 +1,60 @@
 # UniConnect DBU — Debre Birhan University Campus Event Platform
 
-UniConnect DBU uses a **React + Vite** frontend in `presentation/` paired with a multi-module **Spring Boot 3** Clean Architecture backend (`domain/`, `infrastructure/`, `application/`) and SQL schema in `database/` (or the standalone Node server in `server.js`).
+UniConnect DBU is split into two independent folders:
+- `frontend/` — **React + Vite** frontend (deployable to Vercel / Netlify)
+- `backend/` — Self-contained multi-module **Spring Boot 3** (Java 17) Clean Architecture backend with `Dockerfile`, `render.yaml`, `Procfile`, and SQL schema (deployable to Render / Railway / Fly.io / Docker)
 
 ## Project Structure
 
 ```text
 .
-├── application/                # Spring Boot entry point, REST controllers & use-case services
-│   ├── src/
-│   ├── target/
-│   └── pom.xml
-├── database/
-│   └── schema.sql              # PostgreSQL / H2 database DDL schema
-├── domain/                     # Core JPA entities & repository interfaces
-│   ├── src/
-│   ├── target/
-│   └── pom.xml
-├── infrastructure/             # Environment, Neon DB, Clerk auth, UploadThing & web config
-│   ├── src/
-│   ├── target/
-│   └── pom.xml
-├── presentation/               # React + Vite frontend
+├── backend/                    # Independent Spring Boot 3 API (Root Directory for Render/Docker)
+│   ├── application/            # Spring Boot entry point, REST controllers & use-case services
+│   ├── database/               # PostgreSQL / H2 database DDL schema (schema.sql)
+│   ├── domain/                 # Core JPA entities & repository interfaces
+│   ├── infrastructure/         # Neon DB, Clerk auth, UploadThing, PDF/QR & CORS config
+│   ├── .dockerignore
+│   ├── .env.example
+│   ├── .gitignore
+│   ├── Dockerfile
+│   ├── pom.xml                 # Multi-module Maven parent POM
+│   ├── Procfile
+│   ├── README.md
+│   └── render.yaml
+├── frontend/                   # React + Vite frontend
 │   ├── index.html
-│   ├── public/
+│   ├── public/images/          # All consolidated frontend images
 │   └── src/
 ├── .gitattributes
 ├── .gitignore
-├── pom.xml                     # Root multi-module Maven POM
+├── render.yaml                 # Monorepo Render Blueprint (rootDir: backend)
 └── README.md
 ```
 
-## Running Independently (Decoupled Presentation + Backend)
+## Running Independently
 
-### 1. Presentation (React + Vite in `presentation/`)
-Run the Vite dev server (proxies `/api` to `http://localhost:3000`, or pass `?api=local` to use a local Spring Boot backend on `http://localhost:8080/api`):
-
+### 1. Frontend (`frontend/`)
 ```bash
-cd presentation
+cd frontend
 npm install
 npm run dev
 ```
 
-Or build the presentation app and run via the integrated Node server (`http://localhost:3000`):
-
-```bash
-npm run build
-npm run dev
-```
-
-### 2. Backend (Multi-Module Maven Spring Boot API)
+### 2. Backend (`backend/`)
 Requires **Java 17+** and **Apache Maven 3.9+**.
 
-1. Copy `.env.example` to `.env` and fill in `DATABASE_URL` (Neon PostgreSQL), `UPLOADTHING_TOKEN`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, and `CLERK_SECRET_KEY`.
-2. Build all modules and run the application:
+1. Copy `backend/.env.example` to `backend/.env` and fill in `DATABASE_URL` (Neon PostgreSQL), `UPLOADTHING_TOKEN`, `CLERK_PUBLISHABLE_KEY`, and `CLERK_SECRET_KEY`.
+2. Build and run:
 
 ```bash
+cd backend
 mvn clean package -DskipTests
 mvn -pl application spring-boot:run
 ```
 
 API health check: `http://localhost:8080/api/health`.
+
+See [backend/README.md](backend/README.md) for deployment instructions (Render, Railway, Docker).
 
 ## Member onboarding
 

@@ -6,6 +6,7 @@
 *.iml
 target/
 */target/
+**/target/
 node_modules/
-presentation/node_modules/
-presentation/dist/
+frontend/node_modules/
+frontend/dist/

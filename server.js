@@ -3,12 +3,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 
-const EventHubData = require("./presentation/src/data/eventHubData.js").default;
+const EventHubData = require("./frontend/src/data/eventHubData.js").default;
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = "0.0.0.0";
-const FRONTEND_DIST_DIR = path.resolve(__dirname, "presentation", "dist");
-const FRONTEND_PUBLIC_DIR = path.resolve(__dirname, "presentation", "public");
+const FRONTEND_DIST_DIR = path.resolve(__dirname, "frontend", "dist");
+const FRONTEND_PUBLIC_DIR = path.resolve(__dirname, "frontend", "public");
 const MAX_JSON_BYTES = 2 * 1024 * 1024;
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const LOCAL_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;

@@ -1,0 +1,10 @@
+.DS_Store
+*.log
+.env*
+!.env.example
+.idea/
+*.iml
+target/
+*/target/
+**/target/
+
