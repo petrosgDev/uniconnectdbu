@@ -13,8 +13,6 @@
     "lint": "node --check server.js && npm --prefix frontend run lint"
   },
   "dependencies": {
-    "@firebase/eslint-plugin-security-rules": "^0.0.2",
-    "eslint": "^10.17.0",
-    "firebase": "^13.5.1"
+    "eslint": "^10.17.0"
   }
 }

@@ -574,10 +574,10 @@ async function handleApiRequest(req, res, parsedUrl) {
           Array.isArray(input.highlights) && input.highlights.length
             ? input.highlights
             : [
-                "Instant in-app QR ticket pass",
-                "On-site organizer check-in verification",
-                "Digital attendance record & certificate eligibility",
-              ],
+              "Instant in-app QR ticket pass",
+              "On-site organizer check-in verification",
+              "Digital attendance record & certificate eligibility",
+            ],
       };
       store.events.unshift(created);
       recordLog(`Published campus event "${created.title}"`, created.organizer);
@@ -725,7 +725,7 @@ async function handleApiRequest(req, res, parsedUrl) {
           const parsed = JSON.parse(normalized);
           normalized = parsed.ticketId || parsed.id || normalized;
         }
-      } catch (_) {}
+      } catch (_) { }
       normalized = String(normalized || "").trim().toUpperCase();
       if (!normalized) {
         sendJson(res, 200, {
@@ -934,9 +934,9 @@ async function handleApiRequest(req, res, parsedUrl) {
       const fieldsArr = Array.isArray(body.includedFields)
         ? body.includedFields
         : String(body.includedFields || "fullName,universityId,department")
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean);
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
       if (!fieldsArr.includes("fullName")) fieldsArr.unshift("fullName");
       const includedFields = Array.from(new Set(fieldsArr)).join(",");
       const issueDate = new Date().toISOString().slice(0, 10);

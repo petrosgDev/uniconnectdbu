@@ -68,6 +68,9 @@ export function getClerkAppearance() {
 
 async function fetchConfig() {
   if (configCache) return configCache;
+  const envKey = typeof import.meta !== 'undefined' && import.meta.env
+    ? import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || ''
+    : '';
   try {
     const base = getApiBase() || '/api';
     const controller = new AbortController();
@@ -77,16 +80,18 @@ async function fetchConfig() {
       signal: controller.signal,
     });
     clearTimeout(timer);
-    if (!res.ok) {
-      configCache = { clerkEnabled: false };
-      return configCache;
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.clerkEnabled && data.publishableKey) {
+        configCache = data;
+        return configCache;
+      }
     }
-    configCache = await res.json();
-    return configCache;
   } catch (_) {
-    configCache = { clerkEnabled: false };
-    return configCache;
+    // Fall back to Vite env variable if backend config is unavailable
   }
+  configCache = envKey ? { clerkEnabled: true, publishableKey: envKey } : { clerkEnabled: false };
+  return configCache;
 }
 
 function loadScript(src, attrs = {}) {

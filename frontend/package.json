@@ -10,7 +10,6 @@
     "lint": "node -e \"import('node:fs').then(fs => console.log('Frontend files checked:', fs.readdirSync('src').length))\""
   },
   "dependencies": {
-    "firebase": "^13.5.1",
     "jspdf": "^4.2.1",
     "jsqr": "^1.4.0",
     "qrcode": "^1.5.4",

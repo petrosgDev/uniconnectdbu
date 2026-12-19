@@ -1,22 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import * as api from '../services/apiClient.js';
 import { addClerkAuthListener, initClerk, signOutClerk, syncSession } from '../services/clerkAuth.js';
-import {
-  auth as firebaseAuth,
-  isDbuEmail,
-  loadUserProfileFromFirestore,
-  saveUserOnboardingToFirestore,
-  signInWithMicrosoftDbu,
-  signOutFirebase,
-  subscribeFirebaseAuth,
-} from '../services/firebase.js';
 
 const EventHubContext = createContext(null);
 
 export function EventHubProvider({ children }) {
   const [state, setState] = useState(() => api.loadLocalState());
   const [clerkState, setClerkState] = useState({ enabled: false, clerk: null, user: null, ready: false });
-  const [firebaseState, setFirebaseState] = useState({ ready: false, user: null });
   const [synced, setSynced] = useState(false);
 
   const refreshState = useCallback(() => {
@@ -49,30 +39,9 @@ export function EventHubProvider({ children }) {
       }
     });
 
-    const unsubFirebase = subscribeFirebaseAuth(async (fbUser) => {
-      if (!active) return;
-      if (fbUser && isDbuEmail(fbUser.email)) {
-        setFirebaseState({ ready: true, user: fbUser });
-        if (fbUser.emailVerified) {
-          try {
-            const profile = await loadUserProfileFromFirestore(fbUser.uid);
-            if (active && profile) {
-              api.applyExternalAuthSession({ ...profile, id: fbUser.uid });
-              refreshState();
-            }
-          } catch (_) {
-            // Firestore errors are logged by handleFirestoreError
-          }
-        }
-      } else {
-        setFirebaseState({ ready: true, user: null });
-      }
-    });
-
     return () => {
       active = false;
       unsubClerk();
-      unsubFirebase();
     };
   }, [refreshState, syncBackend]);
 
@@ -103,26 +72,13 @@ export function EventHubProvider({ children }) {
         refreshState();
         return user;
       },
-      async signInWithMicrosoft(requestedRole = 'student') {
-        const res = await signInWithMicrosoftDbu(requestedRole);
-        if (res.ok && res.user) {
-          api.applyExternalAuthSession(res.user);
-          setFirebaseState({ ready: true, user: res.firebaseUser || firebaseAuth.currentUser });
-          refreshState();
-        }
-        return res;
-      },
       async signOut() {
         await api.signOutBackendSession();
         api.signOutLocal();
         try {
           await signOutClerk();
         } catch (_) {}
-        try {
-          await signOutFirebase();
-        } catch (_) {}
         setClerkState((prev) => ({ ...prev, user: null }));
-        setFirebaseState((prev) => ({ ...prev, user: null }));
         refreshState();
       },
       async syncClerkRole(role) {
@@ -313,21 +269,6 @@ export function EventHubProvider({ children }) {
       },
       async saveOnboardingProgress(updates) {
         const user = await api.saveOnboardingProgress(updates);
-        if (
-          firebaseAuth.currentUser &&
-          firebaseAuth.currentUser.emailVerified &&
-          user &&
-          (user.uid === firebaseAuth.currentUser.uid || user.id === firebaseAuth.currentUser.uid)
-        ) {
-          try {
-            await saveUserOnboardingToFirestore(firebaseAuth.currentUser.uid, {
-              ...updates,
-              profileCompletion: user.profileCompletion,
-            });
-          } catch (_) {
-            // Structured error already logged by handleFirestoreError
-          }
-        }
         refreshState();
         return user;
       },
@@ -352,11 +293,10 @@ export function EventHubProvider({ children }) {
       isAuthenticated,
       metrics,
       clerkState,
-      firebaseState,
       synced,
       ...actions,
     }),
-    [actions, clerkState, currentUser, firebaseState, isAuthenticated, metrics, state, synced]
+    [actions, clerkState, currentUser, isAuthenticated, metrics, state, synced]
   );
 
   return <EventHubContext.Provider value={value}>{children}</EventHubContext.Provider>;
