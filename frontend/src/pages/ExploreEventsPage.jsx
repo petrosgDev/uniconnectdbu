@@ -23,8 +23,8 @@ const DATE_OPTIONS = [
 ];
 
 const SORT_OPTIONS = [
-  { id: 'upcoming', label: 'Upcoming' },
   { id: 'newest', label: 'Newest' },
+  { id: 'upcoming', label: 'Upcoming' },
   { id: 'seats', label: 'Most Seats' },
 ];
 
@@ -42,7 +42,7 @@ export default function ExploreEventsPage() {
   const [category, setCategory] = useState(params.get('category') || 'All');
   const [dateRange, setDateRange] = useState('all');
   const [venueLocation, setVenueLocation] = useState(params.get('campus') || params.get('location') || 'All');
-  const [sortBy, setSortBy] = useState('upcoming');
+  const [sortBy, setSortBy] = useState('newest');
 
   useEffect(() => {
     setSearch(params.get('search') || params.get('q') || '');
@@ -81,14 +81,14 @@ export default function ExploreEventsPage() {
     category !== 'All' ||
     dateRange !== 'all' ||
     venueLocation !== 'All' ||
-    sortBy !== 'upcoming';
+    sortBy !== 'newest';
 
   const resetAll = () => {
     setSearch('');
     setCategory('All');
     setDateRange('all');
     setVenueLocation('All');
-    setSortBy('upcoming');
+    setSortBy('newest');
   };
 
   const categoryOptions = useMemo(

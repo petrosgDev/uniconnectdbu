@@ -39,7 +39,11 @@ public class EventHubService {
     }
 
     public List<CampusEvent> getAllEvents() {
-        return eventRepository.findAll();
+        List<CampusEvent> all = new ArrayList<>(eventRepository.findAll());
+        all.sort(Comparator.comparing(
+                CampusEvent::getCreatedAt,
+                Comparator.nullsLast(Comparator.reverseOrder())));
+        return all;
     }
 
     public Optional<CampusEvent> getEventById(String id) {

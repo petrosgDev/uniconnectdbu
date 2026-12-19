@@ -988,7 +988,7 @@ export default function StudentDashboardPage() {
         dateRange: 'all',
         campus: exploreZone,
         location: exploreZone,
-        sortBy: 'upcoming',
+        sortBy: 'newest',
       });
       const filteredVendors =
         exploreSearch.trim() || exploreZone !== 'All'

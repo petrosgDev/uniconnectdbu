@@ -711,9 +711,9 @@ export function filterAndSortEvents(events, filters, referenceDateIso = '2026-12
   });
 
   return filtered.slice().sort((a, b) => {
-    if (filters.sortBy === 'newest') return (b.createdAt || '').localeCompare(a.createdAt || '');
+    if (filters.sortBy === 'upcoming') return (a.date || '').localeCompare(b.date || '');
     if (filters.sortBy === 'seats') return computeAvailableSeats(b).availableSeats - computeAvailableSeats(a).availableSeats;
-    return (a.date || '').localeCompare(b.date || '');
+    return (b.createdAt || '').localeCompare(a.createdAt || '');
   });
 }
 
@@ -866,7 +866,10 @@ export async function syncFromBackend() {
   const state = loadLocalState();
   const remoteEvents = await tryBackend('/events');
   if (Array.isArray(remoteEvents)) {
-    state.events = remoteEvents.map(applyOfficialSampleImage).map(applySampleRegistrationDefaults);
+    state.events = remoteEvents
+      .map(applyOfficialSampleImage)
+      .map(applySampleRegistrationDefaults)
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
     const [remoteTickets, remoteCerts, remoteApps, remoteLogs] = await Promise.all([
       tryBackend('/tickets'),
       tryBackend('/certificates'),

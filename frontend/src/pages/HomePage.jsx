@@ -229,7 +229,7 @@ export default function HomePage() {
         dateRange: 'all',
         campus: selectedCampus,
         location: selectedCampus,
-        sortBy: 'upcoming',
+        sortBy: 'newest',
       }).slice(0, 6),
     [approvedEvents, searchQuery, selectedCategory, selectedCampus]
   );
