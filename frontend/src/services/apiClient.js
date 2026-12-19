@@ -462,11 +462,51 @@ export async function signOutBackendSession() {
   setBackendSessionToken(null);
 }
 
+function compressImageToDataUrl(file, maxDimension = 1600, quality = 0.85) {
+  return new Promise((resolve) => {
+    if (typeof document === 'undefined' || typeof Image === 'undefined' || typeof URL === 'undefined') {
+      resolve(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        let { width, height } = img;
+        if (width > maxDimension || height > maxDimension) {
+          const scale = Math.min(maxDimension / width, maxDimension / height);
+          width = Math.max(1, Math.round(width * scale));
+          height = Math.max(1, Math.round(height * scale));
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          URL.revokeObjectURL(objectUrl);
+          resolve(null);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const mime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+        const dataUrl = canvas.toDataURL(mime, quality);
+        URL.revokeObjectURL(objectUrl);
+        resolve(dataUrl);
+      } catch (_) {
+        URL.revokeObjectURL(objectUrl);
+        resolve(null);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(null);
+    };
+    img.src = objectUrl;
+  });
+}
+
 export async function uploadImage(file) {
   if (!file) return { ok: false, message: 'Please choose an image file to upload.' };
-  if (file.size > 10 * 1024 * 1024) {
-    return { ok: false, message: 'Image size must be 10 MB or less.' };
-  }
   if (API_BASE) {
     try {
       const formData = new FormData();
@@ -496,23 +536,18 @@ export async function uploadImage(file) {
       // Fall back to local data URL below when backend is waking up or unreachable
     }
   }
-  if (file.size <= 1.5 * 1024 * 1024) {
-    try {
-      const dataUrl = await readLocalFileDataUrl(file);
-      return {
-        ok: true,
-        url: dataUrl,
-        fileName: file.name,
-        storage: 'local-attachment',
-      };
-    } catch (err) {
-      return { ok: false, message: err.message || 'Could not read selected image.' };
-    }
+  try {
+    const compressed = file.size > 1024 * 1024 ? await compressImageToDataUrl(file) : null;
+    const dataUrl = compressed || (await readLocalFileDataUrl(file));
+    return {
+      ok: true,
+      url: dataUrl,
+      fileName: file.name,
+      storage: 'local-attachment',
+    };
+  } catch (err) {
+    return { ok: false, message: err.message || 'Could not read selected image.' };
   }
-  return {
-    ok: false,
-    message: 'Image upload could not reach the backend server (or UPLOADTHING_TOKEN is not set) and the file exceeds the 1.5 MB local fallback limit.',
-  };
 }
 
 function readLocalFileDataUrl(file) {
