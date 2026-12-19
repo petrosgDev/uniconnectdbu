@@ -1,5 +1,5 @@
 /* EventHub DBU — Clerk Authentication Integration */
-import { getApiBase, setTokenProvider, syncClerkSession, signOutLocal } from './apiClient.js';
+import { getApiBase, setTokenProvider, syncClerkSession, applyExternalAuthSession, loadLocalState, signOutLocal } from './apiClient.js';
 import { ROUTES } from '../config/routes.js';
 
 let initPromise = null;
@@ -138,6 +138,35 @@ async function loadClerkScript(publishableKey, frontendApi) {
   return window.Clerk;
 }
 
+async function syncClerkUserSession(clerk, overrides = {}) {
+  const res = await syncClerkSession(overrides);
+  if (res && res.ok && res.user) {
+    return res;
+  }
+  const user = clerk && clerk.user;
+  if (!user) return null;
+  const email =
+    (user.primaryEmailAddress && user.primaryEmailAddress.emailAddress) ||
+    (Array.isArray(user.emailAddresses) && user.emailAddresses[0] && user.emailAddresses[0].emailAddress) ||
+    '';
+  if (!email) return null;
+  const existing = loadLocalState();
+  const existingRole = existing.currentUser && existing.currentUser.email === email ? existing.currentUser.role : null;
+  const role =
+    (overrides && overrides.role) ||
+    (user.publicMetadata && user.publicMetadata.role) ||
+    existingRole ||
+    'student';
+  const localUser = applyExternalAuthSession({
+    id: user.id,
+    name: user.fullName || user.username || email.split('@')[0] || 'DBU Member',
+    email,
+    role,
+    authProvider: 'clerk',
+  });
+  return localUser ? { ok: true, verified: false, user: localUser } : null;
+}
+
 export async function initClerk() {
   if (initPromise) return initPromise;
   initPromise = (async () => {
@@ -163,7 +192,7 @@ export async function initClerk() {
       });
 
       if (clerk.user) {
-        await syncClerkSession();
+        await syncClerkUserSession(clerk);
       }
       return { enabled: true, clerk, user: clerk.user || null };
     } catch (err) {
@@ -182,7 +211,7 @@ export function addClerkAuthListener(callback) {
     if (nextId !== lastUserId) {
       lastUserId = nextId;
       if (user) {
-        await syncClerkSession();
+        await syncClerkUserSession(clerkInstance);
       }
       callback(user || null);
     }
@@ -192,7 +221,7 @@ export function addClerkAuthListener(callback) {
 export async function syncSession(overrides = {}) {
   const state = await initClerk();
   if (!state.enabled || !state.clerk || !state.clerk.user) return null;
-  return await syncClerkSession(overrides);
+  return await syncClerkUserSession(state.clerk, overrides);
 }
 
 export async function mountUserButton(container) {
