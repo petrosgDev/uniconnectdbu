@@ -1,6 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import * as api from '../services/apiClient.js';
-import { addClerkAuthListener, initClerk, signOutClerk, syncSession } from '../services/clerkAuth.js';
+import {
+  addClerkAuthListener,
+  initClerk,
+  signInWithClerkOAuth,
+  signInWithClerkPassword,
+  signOutClerk,
+  signUpWithClerkPassword,
+  syncSession,
+  verifyClerkSecondFactor,
+  verifyClerkSignUpCode,
+} from '../services/clerkAuth.js';
 
 const EventHubContext = createContext(null);
 
@@ -26,12 +36,25 @@ export function EventHubProvider({ children }) {
 
     syncBackend();
 
-    initClerk().then((res) => {
+    initClerk().then(async (res) => {
+      if (!active) return;
+      if (res.enabled && !res.user) {
+        const existingUser = api.getCurrentUser();
+        if (existingUser && existingUser.authProvider === 'clerk') {
+          await api.signOutBackendSession();
+          api.signOutLocal();
+        }
+      }
       if (!active) return;
       setClerkState({ ...res, ready: true });
       refreshState();
       if (res.enabled) {
-        unsubClerk = addClerkAuthListener((user) => {
+        unsubClerk = addClerkAuthListener(async (user) => {
+          if (!active) return;
+          if (!user) {
+            await api.signOutBackendSession();
+            api.signOutLocal();
+          }
           if (!active) return;
           setClerkState((prev) => ({ ...prev, user }));
           refreshState();
@@ -66,6 +89,45 @@ export function EventHubProvider({ children }) {
         const res = await api.registerWithCredentials(payload);
         refreshState();
         return res;
+      },
+      async loginWithClerk(email, password) {
+        const res = await signInWithClerkPassword({ email, password });
+        if (res.ok) {
+          const clerkRes = await initClerk();
+          setClerkState({ ...clerkRes, ready: true });
+          refreshState();
+        }
+        return res;
+      },
+      async verifyClerkLoginCode(attempt, code) {
+        const res = await verifyClerkSecondFactor(attempt, code);
+        if (res.ok) {
+          const clerkRes = await initClerk();
+          setClerkState({ ...clerkRes, ready: true });
+          refreshState();
+        }
+        return res;
+      },
+      async registerWithClerk(payload) {
+        const res = await signUpWithClerkPassword(payload);
+        if (res.ok) {
+          const clerkRes = await initClerk();
+          setClerkState({ ...clerkRes, ready: true });
+          refreshState();
+        }
+        return res;
+      },
+      async verifyClerkRegistrationCode(attempt, code, meta) {
+        const res = await verifyClerkSignUpCode(attempt, code, meta);
+        if (res.ok) {
+          const clerkRes = await initClerk();
+          setClerkState({ ...clerkRes, ready: true });
+          refreshState();
+        }
+        return res;
+      },
+      async startClerkOAuth(strategy, mode, nextUrl) {
+        return await signInWithClerkOAuth(strategy, mode, nextUrl);
       },
       signInAsDefaultUser(userId) {
         const user = api.signInAsDefaultUser(userId);

@@ -23,6 +23,7 @@ export default function DashboardLayout({
   const [mobileOpen, setMobileOpen] = useState(false);
   const desktopClerkRef = useRef(null);
   const mobileClerkRef = useRef(null);
+  const topbarClerkRef = useRef(null);
 
   const user = currentUser || { name: 'DBU User', email: '', role: 'student' };
   const resolvedPortalIcon =
@@ -56,6 +57,7 @@ export default function DashboardLayout({
     if (clerkState.enabled && clerkState.user) {
       if (desktopClerkRef.current) mountUserButton(desktopClerkRef.current);
       if (mobileClerkRef.current) mountUserButton(mobileClerkRef.current);
+      if (topbarClerkRef.current) mountUserButton(topbarClerkRef.current);
     }
   }, [clerkState.enabled, clerkState.user]);
 
@@ -148,21 +150,25 @@ export default function DashboardLayout({
 
       <div className="dash-account-footer">
         <div className="dash-account-user-wrap">
+          {clerkState.enabled && clerkState.user ? (
+            <span className="dash-clerk-btn" ref={isMobile ? mobileClerkRef : desktopClerkRef}></span>
+          ) : null}
           <button
             type="button"
             className="dash-account-user-btn"
             onClick={() => handleOpenProfile(isMobile)}
             title="Open My Profile"
           >
-            <span className="dash-user-avatar" aria-hidden="true">
-              {initials}
-            </span>
+            {!(clerkState.enabled && clerkState.user) ? (
+              <span className="dash-user-avatar" aria-hidden="true">
+                {initials}
+              </span>
+            ) : null}
             <span className="dash-account-meta">
               <span className="dash-account-name">{user.name}</span>
               <span className="dash-account-dept">{displayEmail}</span>
             </span>
           </button>
-          <span className="dash-clerk-btn" ref={isMobile ? mobileClerkRef : desktopClerkRef}></span>
         </div>
       </div>
     </>
@@ -208,15 +214,19 @@ export default function DashboardLayout({
                   <span className="dash-bell-count">{computedUnread}</span>
                 ) : null}
               </Link>
-              <button
-                type="button"
-                className="dash-top-profile-btn"
-                aria-label={`Profile (${user.name})`}
-                title="My Profile"
-                onClick={() => handleOpenProfile(false)}
-              >
-                <span className="mob-top-avatar">{initials}</span>
-              </button>
+              {clerkState.enabled && clerkState.user ? (
+                <span className="dash-topbar-clerk-btn" ref={topbarClerkRef}></span>
+              ) : (
+                <button
+                  type="button"
+                  className="dash-top-profile-btn"
+                  aria-label={`Profile (${user.name})`}
+                  title="My Profile"
+                  onClick={() => handleOpenProfile(false)}
+                >
+                  <span className="mob-top-avatar">{initials}</span>
+                </button>
+              )}
               {headerAction}
             </div>
           </header>

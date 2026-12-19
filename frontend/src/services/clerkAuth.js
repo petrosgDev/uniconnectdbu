@@ -5,8 +5,27 @@ import { ROUTES } from '../config/routes.js';
 let initPromise = null;
 let clerkInstance = null;
 let configCache = null;
-let lastAuthMount = null;
 const userButtonContainers = new Set();
+
+export function isClerkCallbackUrl() {
+  if (typeof window === 'undefined') return false;
+  const search = window.location.search || '';
+  const hash = window.location.hash || '';
+  return (
+    search.includes('sso_callback=1') ||
+    search.includes('__clerk_status') ||
+    search.includes('__clerk_ticket') ||
+    search.includes('__clerk_handshake') ||
+    search.includes('__clerk_db_jwt') ||
+    hash.includes('__clerk') ||
+    hash.includes('sso-callback')
+  );
+}
+
+function formatClerkError(err, fallback = 'Authentication failed. Please try again.') {
+  const first = err && Array.isArray(err.errors) && err.errors[0];
+  return (first && (first.longMessage || first.message)) || (err && err.message) || fallback;
+}
 
 function isLightTheme() {
   return true;
@@ -197,6 +216,14 @@ export async function initClerk() {
         return null;
       });
 
+      if (!clerk.user && isClerkCallbackUrl() && typeof clerk.handleRedirectCallback === 'function') {
+        try {
+          await clerk.handleRedirectCallback();
+        } catch (cbErr) {
+          console.error('Clerk redirect callback failed:', cbErr);
+        }
+      }
+
       if (clerk.user) {
         await syncClerkUserSession(clerk);
       }
@@ -230,6 +257,138 @@ export async function syncSession(overrides = {}) {
   return await syncClerkUserSession(state.clerk, overrides);
 }
 
+export async function signInWithClerkOAuth(strategy = 'oauth_google', mode = 'signin', nextUrl = '') {
+  const state = await initClerk();
+  if (!state.enabled || !state.clerk) {
+    return { ok: false, message: 'Clerk authentication is not configured.' };
+  }
+  const origin = window.location.origin;
+  const nextQuery = nextUrl ? `&next=${encodeURIComponent(nextUrl)}` : '';
+  const redirectUrl = `${origin}${ROUTES.auth}?sso_callback=1${nextQuery}`;
+  const redirectUrlComplete = `${origin}${ROUTES.auth}?sso_complete=1${nextQuery}`;
+  const resource = mode === 'register' ? state.clerk.client.signUp : state.clerk.client.signIn;
+  try {
+    await resource.authenticateWithRedirect({
+      strategy,
+      redirectUrl,
+      redirectUrlComplete,
+    });
+    return { ok: true, redirecting: true };
+  } catch (err) {
+    return { ok: false, message: formatClerkError(err, 'Could not start social sign-in.') };
+  }
+}
+
+export async function signInWithClerkPassword({ email, password }) {
+  const state = await initClerk();
+  if (!state.enabled || !state.clerk) {
+    return { ok: false, message: 'Clerk authentication is not configured.' };
+  }
+  try {
+    const signIn = state.clerk.client.signIn;
+    let attempt = await signIn.create({ identifier: email, password });
+    if (attempt.status === 'needs_first_factor') {
+      attempt = await attempt.attemptFirstFactor({ strategy: 'password', password });
+    }
+    if (attempt.status === 'complete') {
+      await state.clerk.setActive({ session: attempt.createdSessionId });
+      const syncRes = await syncClerkUserSession(state.clerk);
+      return { ok: true, user: syncRes && syncRes.user ? syncRes.user : null, isNewAccount: false };
+    }
+    if (attempt.status === 'needs_second_factor' || attempt.status === 'needs_client_trust') {
+      if (typeof attempt.prepareSecondFactor === 'function') {
+        await attempt.prepareSecondFactor({ strategy: 'email_code' }).catch(() => {});
+      }
+      return {
+        ok: false,
+        needsSecondFactor: true,
+        attempt,
+        message: 'Enter the verification code sent to your email to finish signing in.',
+      };
+    }
+    return { ok: false, message: 'Additional verification is required to sign in.' };
+  } catch (err) {
+    return { ok: false, message: formatClerkError(err, 'Invalid email or password.') };
+  }
+}
+
+export async function verifyClerkSecondFactor(attempt, code) {
+  const state = await initClerk();
+  if (!state.enabled || !state.clerk || !attempt) {
+    return { ok: false, message: 'Verification session expired. Please sign in again.' };
+  }
+  try {
+    const res = await attempt.attemptSecondFactor({
+      strategy: 'email_code',
+      code: String(code || '').trim(),
+    });
+    if (res.status === 'complete') {
+      await state.clerk.setActive({ session: res.createdSessionId });
+      const syncRes = await syncClerkUserSession(state.clerk);
+      return { ok: true, user: syncRes && syncRes.user ? syncRes.user : null, isNewAccount: false };
+    }
+    return { ok: false, message: 'Verification incomplete. Please check the code and try again.' };
+  } catch (err) {
+    return { ok: false, message: formatClerkError(err, 'Invalid verification code.') };
+  }
+}
+
+export async function signUpWithClerkPassword({ name, email, password, department, role }) {
+  const state = await initClerk();
+  if (!state.enabled || !state.clerk) {
+    return { ok: false, message: 'Clerk authentication is not configured.' };
+  }
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  const firstName = parts[0] || '';
+  const lastName = parts.slice(1).join(' ');
+  const meta = { name, department, role };
+  try {
+    const signUp = state.clerk.client.signUp;
+    const attempt = await signUp.create({
+      emailAddress: email,
+      password,
+      ...(firstName ? { firstName } : {}),
+      ...(lastName ? { lastName } : {}),
+    });
+    if (attempt.status === 'complete') {
+      await state.clerk.setActive({ session: attempt.createdSessionId });
+      const syncRes = await syncClerkUserSession(state.clerk, meta);
+      return { ok: true, user: syncRes && syncRes.user ? syncRes.user : null, isNewAccount: true };
+    }
+    if (attempt.status === 'missing_requirements') {
+      await attempt.prepareEmailAddressVerification({ strategy: 'email_code' });
+      return {
+        ok: false,
+        needsVerification: true,
+        attempt,
+        meta,
+        message: 'Enter the 6-digit verification code sent to your email.',
+      };
+    }
+    return { ok: false, message: 'Could not complete registration. Please check your details.' };
+  } catch (err) {
+    return { ok: false, message: formatClerkError(err, 'Could not create account.') };
+  }
+}
+
+export async function verifyClerkSignUpCode(attempt, code, meta = {}) {
+  const state = await initClerk();
+  if (!state.enabled || !state.clerk || !attempt) {
+    return { ok: false, message: 'Verification session expired. Please try creating your account again.' };
+  }
+  try {
+    const res = await attempt.attemptEmailAddressVerification({ code: String(code || '').trim() });
+    if (res.status === 'complete') {
+      await state.clerk.setActive({ session: res.createdSessionId });
+      const syncRes = await syncClerkUserSession(state.clerk, meta);
+      return { ok: true, user: syncRes && syncRes.user ? syncRes.user : null, isNewAccount: true };
+    }
+    return { ok: false, message: 'Verification incomplete. Please check the code and try again.' };
+  } catch (err) {
+    return { ok: false, message: formatClerkError(err, 'Invalid verification code.') };
+  }
+}
+
 export async function mountUserButton(container) {
   if (!container) return false;
   const state = await initClerk();
@@ -243,38 +402,8 @@ export async function mountUserButton(container) {
   return true;
 }
 
-export async function mountAuthWidget(container, mode = 'signin') {
-  if (!container) return false;
-  const state = await initClerk();
-  if (!state.enabled || !state.clerk) return false;
-  lastAuthMount = { container, mode };
-  try {
-    state.clerk.unmountSignIn(container);
-  } catch (_) {}
-  try {
-    state.clerk.unmountSignUp(container);
-  } catch (_) {}
-  container.innerHTML = '';
-
-  const opts = {
-    appearance: getClerkAppearance(),
-    routing: 'hash',
-    fallbackRedirectUrl: ROUTES.auth,
-    signUpFallbackRedirectUrl: ROUTES.auth,
-  };
-  if (mode === 'register') {
-    state.clerk.mountSignUp(container, opts);
-  } else {
-    state.clerk.mountSignIn(container, opts);
-  }
-  return true;
-}
-
 export async function refreshClerkAppearance() {
   if (!clerkInstance) return;
-  if (lastAuthMount && lastAuthMount.container && document.body.contains(lastAuthMount.container)) {
-    await mountAuthWidget(lastAuthMount.container, lastAuthMount.mode);
-  }
   userButtonContainers.forEach((el) => {
     if (document.body.contains(el)) {
       mountUserButton(el);

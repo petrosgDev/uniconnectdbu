@@ -25,6 +25,8 @@ export default function Navbar({ activeKey = '' }) {
 
   const closeTimerRef = useRef(null);
   const clerkSlotRef = useRef(null);
+  const mobileTopClerkRef = useRef(null);
+  const mobileDrawerClerkRef = useRef(null);
   const searchInputRef = useRef(null);
 
   useEffect(() => {
@@ -37,8 +39,10 @@ export default function Navbar({ activeKey = '' }) {
   }, [location.pathname, location.search]);
 
   useEffect(() => {
-    if (clerkState.enabled && clerkState.user && clerkSlotRef.current) {
-      mountUserButton(clerkSlotRef.current);
+    if (clerkState.enabled && clerkState.user) {
+      if (clerkSlotRef.current) mountUserButton(clerkSlotRef.current);
+      if (mobileTopClerkRef.current) mountUserButton(mobileTopClerkRef.current);
+      if (mobileDrawerClerkRef.current) mountUserButton(mobileDrawerClerkRef.current);
     }
   }, [clerkState.enabled, clerkState.user]);
 
@@ -160,7 +164,9 @@ export default function Navbar({ activeKey = '' }) {
               Create Events
             </Link>
 
-            {isAuthenticated && currentUser ? (
+            {clerkState.enabled && clerkState.user ? (
+              <span className="mob-top-clerk-btn unicef-mobile-profile-btn" ref={mobileTopClerkRef} />
+            ) : isAuthenticated && currentUser ? (
               <Link
                 to={portalHref}
                 className="mob-top-profile-btn unicef-mobile-profile-btn"
@@ -403,9 +409,13 @@ export default function Navbar({ activeKey = '' }) {
         <nav aria-label="Mobile navigation" className="mobile-drawer-nav">
           {isAuthenticated && currentUser ? (
             <div className="mob-drawer-user-card">
-              <span className="dash-user-avatar" aria-hidden="true">
-                {initials}
-              </span>
+              {clerkState.enabled && clerkState.user ? (
+                <span className="mob-drawer-clerk-btn" ref={mobileDrawerClerkRef} />
+              ) : (
+                <span className="dash-user-avatar" aria-hidden="true">
+                  {initials}
+                </span>
+              )}
               <div style={{ minWidth: 0, flex: 1 }}>
                 <p
                   style={{
@@ -540,16 +550,18 @@ export default function Navbar({ activeKey = '' }) {
                   </Link>
                 </>
               )}
-              <div style={{ paddingTop: '0.75rem' }}>
-                <button
-                  type="button"
-                  id="mobile-drawer-signout"
-                  className="btn btn-outline btn-full"
-                  onClick={handleSignOut}
-                >
-                  Sign Out
-                </button>
-              </div>
+              {!(clerkState.enabled && clerkState.user) ? (
+                <div style={{ paddingTop: '0.75rem' }}>
+                  <button
+                    type="button"
+                    id="mobile-drawer-signout"
+                    className="btn btn-outline btn-full"
+                    onClick={handleSignOut}
+                  >
+                    Sign Out
+                  </button>
+                </div>
+              ) : null}
             </>
           ) : (
             <div style={{ paddingTop: '0.75rem' }}>
