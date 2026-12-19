@@ -21,6 +21,7 @@ export default function AuthPage() {
     clerkState,
     loginWithCredentials,
     registerWithCredentials,
+    signInWithMicrosoft,
     signOut,
     syncClerkRole,
   } = useEventHub();
@@ -36,6 +37,9 @@ export default function AuthPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [microsoftLoading, setMicrosoftLoading] = useState(false);
+  const [showPasswordFormForStudent, setShowPasswordFormForStudent] = useState(false);
 
   const clerkAuthSlotRef = useRef(null);
   const clerkUserBtnRef = useRef(null);
@@ -149,6 +153,36 @@ export default function AuthPage() {
     navigate(destinationForUser(res.user));
   };
 
+  const handleMicrosoftSignIn = async () => {
+    setError('');
+    setNotice('');
+    setMicrosoftLoading(true);
+    try {
+      const res = await signInWithMicrosoft(role);
+      if (!res.ok) {
+        setError(res.message || 'Microsoft sign-in failed.');
+        return;
+      }
+      if (res.emailVerifiedWarning) {
+        setNotice(
+          'Signed in with your @dbu.edu.et account. Cloud sync requires a verified email claim from Microsoft Entra ID.'
+        );
+      }
+      navigate(destinationForUser(res.user, { isNewAccount: Boolean(res.isNewAccount) }));
+    } finally {
+      setMicrosoftLoading(false);
+    }
+  };
+
+  const microsoftIcon = (
+    <svg width="16" height="16" viewBox="0 0 21 21" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <rect x="1" y="1" width="9" height="9" fill="#F25022" />
+      <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
+      <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
+      <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
+    </svg>
+  );
+
   return (
     <PublicLayout activeKey="auth" mainId="auth-root">
       <section className="auth-section">
@@ -237,6 +271,7 @@ export default function AuthPage() {
                       : currentUser.role === 'organizer' || currentUser.role === 'vendor'
                         ? 'Vendor / Organizer'
                         : 'Student'}
+                    {currentUser.authProvider === 'microsoft' ? ' · Microsoft @dbu.edu.et' : ''}
                   </p>
                   <h2 style={{ fontSize: '1.25rem', fontWeight: 600 }}>{currentUser.name}</h2>
                   <p
@@ -321,100 +356,197 @@ export default function AuthPage() {
                 </button>
               </div>
 
-              {mode === 'register' ? (
-                <div className="auth-role-grid" style={{ marginBottom: '1rem' }}>
-                  <button
-                    type="button"
-                    id="role-student"
-                    className={`venue-list-btn ${role === 'student' ? 'active' : ''}`}
-                    style={{ justifyContent: 'center', gap: '0.5rem', fontSize: '0.875rem', padding: '0.625rem' }}
-                    onClick={() => setRole('student')}
-                  >
-                    <Icon name="UserCheck" size={14} />
-                    <span>Student / User</span>
-                  </button>
-                  <button
-                    type="button"
-                    id="role-organizer"
-                    className={`venue-list-btn ${role === 'organizer' ? 'active' : ''}`}
-                    style={{ justifyContent: 'center', gap: '0.5rem', fontSize: '0.875rem', padding: '0.625rem' }}
-                    onClick={() => setRole('organizer')}
-                  >
-                    <Icon name="Building2" size={14} />
-                    <span>Vendor / Club</span>
-                  </button>
-                </div>
-              ) : null}
-
-              <form id="auth-form" className="auth-form" onSubmit={handleSubmit}>
-                {mode === 'register' ? (
-                  <div className="grid-2" style={{ gap: '0.75rem' }}>
-                    <div>
-                      <label htmlFor="auth-name" className="auth-field-label">
-                        {role === 'organizer' ? 'Organization / Vendor Name' : 'Full Name'}
-                      </label>
-                      <input
-                        id="auth-name"
-                        className="input"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder={role === 'organizer' ? 'DBU ICT Club' : 'Abebe Kebede'}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="auth-dept" className="auth-field-label">
-                        Department / Category
-                      </label>
-                      <input
-                        id="auth-dept"
-                        className="input"
-                        value={dept}
-                        onChange={(e) => setDept(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                ) : null}
-
-                <div>
-                  <label htmlFor="auth-email" className="auth-field-label">
-                    Email
-                  </label>
-                  <input
-                    id="auth-email"
-                    type="email"
-                    className="input"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="abebe.kebede@dbu.edu.et"
-                    autoComplete="email"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="auth-password" className="auth-field-label">
-                    Password
-                  </label>
-                  <input
-                    id="auth-password"
-                    type="password"
-                    className="input"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-                  />
-                </div>
-
-                {error ? (
-                  <p role="alert" className="status-box error" style={{ marginTop: 0 }}>
-                    {error}
-                  </p>
-                ) : null}
-
-                <button type="submit" className="btn btn-gold btn-full" style={{ padding: '0.75rem' }}>
-                  <span>{mode === 'signin' ? 'Sign In' : 'Create Account'}</span>
-                  <Icon name="ArrowRight" size={16} />
+              <div className="auth-role-grid" style={{ marginBottom: '1rem' }}>
+                <button
+                  type="button"
+                  id="role-student"
+                  className={`venue-list-btn ${role === 'student' ? 'active' : ''}`}
+                  style={{ justifyContent: 'center', gap: '0.5rem', fontSize: '0.875rem', padding: '0.625rem' }}
+                  onClick={() => {
+                    setRole('student');
+                    setShowPasswordFormForStudent(false);
+                    setError('');
+                  }}
+                >
+                  <Icon name="UserCheck" size={14} />
+                  <span>Student</span>
                 </button>
-              </form>
+                <button
+                  type="button"
+                  id="role-organizer"
+                  className={`venue-list-btn ${role === 'organizer' ? 'active' : ''}`}
+                  style={{ justifyContent: 'center', gap: '0.5rem', fontSize: '0.875rem', padding: '0.625rem' }}
+                  onClick={() => {
+                    setRole('organizer');
+                    setError('');
+                  }}
+                >
+                  <Icon name="Building2" size={14} />
+                  <span>Organizer / Vendor</span>
+                </button>
+              </div>
+
+              <div style={{ marginBottom: role === 'organizer' || showPasswordFormForStudent ? '1rem' : 0 }}>
+                <button
+                  type="button"
+                  id="microsoft-signin-btn"
+                  className="btn btn-outline btn-full"
+                  disabled={microsoftLoading}
+                  onClick={handleMicrosoftSignIn}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.625rem',
+                    padding: '0.75rem',
+                    fontWeight: 500,
+                  }}
+                >
+                  {microsoftIcon}
+                  <span>
+                    {microsoftLoading
+                      ? 'Connecting to Microsoft...'
+                      : role === 'organizer'
+                        ? 'Continue with Microsoft (@dbu.edu.et) — Optional'
+                        : 'Continue with Microsoft (@dbu.edu.et)'}
+                  </span>
+                </button>
+                <p
+                  className="text-muted"
+                  style={{
+                    marginTop: '0.5rem',
+                    fontSize: '0.8125rem',
+                    textAlign: 'center',
+                  }}
+                >
+                  {role === 'organizer'
+                    ? 'Organizers may sign in with an @dbu.edu.et Microsoft account or email and password below.'
+                    : 'Only official Debre Birhan University (@dbu.edu.et) Microsoft accounts are accepted for students.'}
+                </p>
+              </div>
+
+              {role === 'student' && !showPasswordFormForStudent ? (
+                <>
+                  {error ? (
+                    <p role="alert" className="status-box error" style={{ marginTop: '0.875rem' }}>
+                      {error}
+                    </p>
+                  ) : null}
+                  {notice ? (
+                    <p role="status" className="status-box" style={{ marginTop: '0.875rem' }}>
+                      {notice}
+                    </p>
+                  ) : null}
+                  <p style={{ marginTop: '1rem', textAlign: 'center', fontSize: '0.8125rem' }}>
+                    <button
+                      type="button"
+                      className="text-gold"
+                      style={{ background: 'none', border: 'none', padding: 0, textDecoration: 'underline' }}
+                      onClick={() => {
+                        setShowPasswordFormForStudent(true);
+                        setMode('signin');
+                        setError('');
+                      }}
+                    >
+                      Admin or existing password account? Sign in with email
+                    </button>
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.75rem',
+                      margin: '1rem 0',
+                      color: 'var(--subtle)',
+                      fontSize: '0.75rem',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.06em',
+                    }}
+                  >
+                    <span style={{ flex: 1, height: '1px', background: 'var(--hairline)' }} />
+                    <span>{role === 'organizer' ? 'Or use email & password' : 'Email & password sign in'}</span>
+                    <span style={{ flex: 1, height: '1px', background: 'var(--hairline)' }} />
+                  </div>
+
+                  <form id="auth-form" className="auth-form" onSubmit={handleSubmit}>
+                    {mode === 'register' && role === 'organizer' ? (
+                      <div className="grid-2" style={{ gap: '0.75rem' }}>
+                        <div>
+                          <label htmlFor="auth-name" className="auth-field-label">
+                            Organization / Vendor Name
+                          </label>
+                          <input
+                            id="auth-name"
+                            className="input"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="DBU ICT Club"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="auth-dept" className="auth-field-label">
+                            Department / Category
+                          </label>
+                          <input
+                            id="auth-dept"
+                            className="input"
+                            value={dept}
+                            onChange={(e) => setDept(e.target.value)}
+                          />
+                        </div>
+                      </div>
+                    ) : null}
+
+                    <div>
+                      <label htmlFor="auth-email" className="auth-field-label">
+                        Email
+                      </label>
+                      <input
+                        id="auth-email"
+                        type="email"
+                        className="input"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder={role === 'organizer' ? 'club@dbu.edu.et' : 'admin@dbu.edu.et'}
+                        autoComplete="email"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="auth-password" className="auth-field-label">
+                        Password
+                      </label>
+                      <input
+                        id="auth-password"
+                        type="password"
+                        className="input"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Enter your password"
+                        autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                      />
+                    </div>
+
+                    {error ? (
+                      <p role="alert" className="status-box error" style={{ marginTop: 0 }}>
+                        {error}
+                      </p>
+                    ) : null}
+                    {notice ? (
+                      <p role="status" className="status-box" style={{ marginTop: 0 }}>
+                        {notice}
+                      </p>
+                    ) : null}
+
+                    <button type="submit" className="btn btn-gold btn-full" style={{ padding: '0.75rem' }}>
+                      <span>{mode === 'signin' ? 'Sign In' : 'Create Organizer Account'}</span>
+                      <Icon name="ArrowRight" size={16} />
+                    </button>
+                  </form>
+                </>
+              )}
             </div>
           )}
         </div>

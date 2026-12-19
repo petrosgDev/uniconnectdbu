@@ -2209,6 +2209,11 @@ export function signInAsRole(role, custom = {}) {
   return applyDefaultUserSession({ ...base, ...custom, role: normalized });
 }
 
+export function applyExternalAuthSession(userObj) {
+  if (!userObj || !userObj.email) return null;
+  return applyDefaultUserSession(userObj);
+}
+
 export function signInAsDefaultUser(userId) {
   const match = (EventHubData.DEFAULT_USERS || []).find((u) => u.id === userId);
   if (!match) return null;
