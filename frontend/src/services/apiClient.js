@@ -463,29 +463,56 @@ export async function signOutBackendSession() {
 }
 
 export async function uploadImage(file) {
-  if (!API_BASE || backendAvailable === false) {
-    return { ok: false, message: 'Image upload requires the Spring Boot backend server.' };
+  if (!file) return { ok: false, message: 'Please choose an image file to upload.' };
+  if (file.size > 10 * 1024 * 1024) {
+    return { ok: false, message: 'Image size must be 10 MB or less.' };
   }
-  try {
-    const formData = new FormData();
-    formData.append('file', file);
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 60000);
-    const res = await fetch(`${API_BASE}/uploads/image`, {
-      method: 'POST',
-      body: formData,
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-    const payload = await res.json().catch(() => ({}));
-    if (!res.ok || !payload.ok || !payload.url) {
-      return { ok: false, message: payload.message || `Upload failed (${res.status}).` };
+  if (API_BASE) {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 60000);
+      const res = await fetch(`${API_BASE}/uploads/image`, {
+        method: 'POST',
+        body: formData,
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      const payload = await res.json().catch(() => ({}));
+      if (res.ok && payload.ok && payload.url) {
+        backendAvailable = true;
+        try {
+          if (typeof window !== 'undefined' && window.sessionStorage) {
+            window.sessionStorage.removeItem(BACKEND_COOLDOWN_KEY);
+          }
+        } catch (_) {}
+        return payload;
+      }
+      if (res.status !== 503 && res.status < 500 && res.status !== 404) {
+        return { ok: false, message: payload.message || `Upload failed (${res.status}).` };
+      }
+    } catch (_) {
+      // Fall back to local data URL below when backend is waking up or unreachable
     }
-    backendAvailable = true;
-    return payload;
-  } catch (_) {
-    return { ok: false, message: 'Could not reach the upload endpoint.' };
   }
+  if (file.size <= 1.5 * 1024 * 1024) {
+    try {
+      const dataUrl = await readLocalFileDataUrl(file);
+      return {
+        ok: true,
+        url: dataUrl,
+        fileName: file.name,
+        storage: 'local-attachment',
+      };
+    } catch (err) {
+      return { ok: false, message: err.message || 'Could not read selected image.' };
+    }
+  }
+  return {
+    ok: false,
+    message: 'Image upload could not reach the backend server (or UPLOADTHING_TOKEN is not set) and the file exceeds the 1.5 MB local fallback limit.',
+  };
 }
 
 function readLocalFileDataUrl(file) {
