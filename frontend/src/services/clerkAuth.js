@@ -17,16 +17,15 @@ export function getClerkAppearance() {
   const cs = typeof getComputedStyle === 'function' && typeof document !== 'undefined'
     ? getComputedStyle(document.documentElement)
     : null;
-  const accent = (cs && cs.getPropertyValue('--gold').trim()) || '#2D7FB8';
+  const accent = (cs && cs.getPropertyValue('--gold').trim()) || '#12679E';
   const onAccent = (cs && cs.getPropertyValue('--on-gold').trim()) || '#FFFFFF';
-  const accentInk = (cs && cs.getPropertyValue('--gold-ink').trim()) || (light ? '#1C5D8C' : '#5FB2EA');
+  const accentInk = (cs && cs.getPropertyValue('--gold-ink').trim()) || (light ? '#0B74A8' : '#5FB2EA');
   const bg = light ? '#FFFFFF' : '#111113';
   const fg = light ? '#111215' : '#FFFFFF';
-  const muted = light ? '#4B5260' : '#A1A1AA';
-  const subtle = light ? '#646C7B' : '#71717A';
+  const muted = light ? '#2C313B' : '#A1A1AA';
+  const subtle = light ? '#4B5260' : '#71717A';
   const inputBg = light ? '#FFFFFF' : '#09090B';
-  const border = light ? '#D1D5DB' : '#292929';
-  const linkInk = accentInk;
+  const border = light ? 'rgba(17, 18, 21, 0.22)' : '#292929';
 
   return {
     variables: {
@@ -34,34 +33,35 @@ export function getClerkAppearance() {
       colorPrimaryForeground: onAccent,
       colorBackground: bg,
       colorForeground: fg,
-      colorMutedForeground: muted,
+      colorMutedForeground: subtle,
       colorText: fg,
-      colorTextSecondary: muted,
+      colorTextSecondary: subtle,
       colorInput: inputBg,
       colorInputBackground: inputBg,
       colorInputForeground: fg,
       colorInputText: fg,
       colorBorder: border,
-      colorNeutral: border,
-      borderRadius: '0.375rem',
+      colorNeutral: fg,
+      borderRadius: '0.5rem',
       fontFamily: "'DM Sans', system-ui, -apple-system, sans-serif",
+      fontFamilyButtons: "'DM Sans', system-ui, -apple-system, sans-serif",
     },
     elements: {
-      rootBox: 'width:100%;max-width:100%;',
-      cardBox: 'width:100%;max-width:100%;box-shadow:none;border:none;background:transparent;',
-      card: 'background:transparent;border:none;box-shadow:none;padding:0.25rem 0;width:100%;',
-      headerTitle: `color:${fg};font-family:Outfit,sans-serif;font-size:1.125rem;`,
-      headerSubtitle: `color:${muted};font-size:0.8125rem;`,
-      formButtonPrimary: `background:${accent};color:${onAccent};font-weight:600;box-shadow:none;`,
-      socialButtonsBlockButton: `background:${inputBg};border:1px solid ${border};color:${fg};`,
-      socialButtonsBlockButtonText: `color:${fg};font-weight:500;`,
-      formFieldInput: `background:${inputBg};border:1px solid ${border};color:${fg};`,
-      formFieldLabel: `color:${muted};font-size:0.875rem;`,
-      dividerText: `color:${subtle};`,
-      dividerLine: `background:${border};`,
-      footerActionText: `color:${muted};`,
-      footerActionLink: `color:${linkInk};`,
-      footer: 'background:transparent;',
+      rootBox: 'uc-cl-root',
+      cardBox: 'uc-cl-cardbox',
+      card: 'uc-cl-card',
+      headerTitle: 'uc-cl-title',
+      headerSubtitle: 'uc-cl-subtitle',
+      formButtonPrimary: 'uc-cl-primary-btn',
+      socialButtonsBlockButton: 'uc-cl-social-btn',
+      socialButtonsBlockButtonText: 'uc-cl-social-text',
+      formFieldInput: 'uc-cl-input',
+      formFieldLabel: 'uc-cl-label',
+      dividerText: 'uc-cl-divider-text',
+      dividerLine: 'uc-cl-divider-line',
+      footerActionText: 'uc-cl-footer-text',
+      footerActionLink: 'uc-cl-footer-link',
+      footer: 'uc-cl-footer',
     },
   };
 }

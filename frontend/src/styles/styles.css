@@ -6666,27 +6666,161 @@ a.vendor-social-chip:hover {
   border-radius: var(--radius-lg);
   border: 1px solid var(--hairline);
   background: var(--card);
-  padding: 1.75rem;
+  box-shadow: var(--card-shadow);
+  padding: 2rem;
 }
 
 .auth-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   width: 100%;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.5rem;
 }
 
 .auth-clerk-slot {
   display: flex;
   justify-content: center;
-  min-height: 18rem;
-  align-items: center;
+  min-height: 16rem;
+  align-items: flex-start;
+  width: 100%;
 }
 
 .auth-clerk-slot .cl-rootBox,
-.auth-clerk-slot .cl-cardBox {
-  width: 100%;
-  box-shadow: none;
+.auth-clerk-slot .cl-cardBox,
+.auth-clerk-slot .uc-cl-root,
+.auth-clerk-slot .uc-cl-cardbox {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-shadow: none !important;
+  border: none !important;
+  background: transparent !important;
+}
+
+.auth-clerk-slot .cl-card,
+.auth-clerk-slot .uc-cl-card {
+  width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+.auth-clerk-slot .cl-headerTitle,
+.auth-clerk-slot .uc-cl-title {
+  font-family: 'Outfit', system-ui, sans-serif !important;
+  font-size: 1.25rem !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--ink) !important;
+}
+
+.auth-clerk-slot .cl-headerSubtitle,
+.auth-clerk-slot .uc-cl-subtitle {
+  font-size: 0.875rem !important;
+  color: var(--subtle) !important;
+}
+
+.auth-clerk-slot .cl-socialButtonsBlockButton,
+.auth-clerk-slot .uc-cl-social-btn {
+  min-height: 2.75rem !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--hairline-strong) !important;
+  border-radius: var(--radius-md, 0.5rem) !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+  transition: background 150ms ease, border-color 150ms ease !important;
+}
+
+.auth-clerk-slot .cl-socialButtonsBlockButton:hover,
+.auth-clerk-slot .uc-cl-social-btn:hover {
+  background: var(--card-hover) !important;
+  border-color: var(--border-active) !important;
+}
+
+.auth-clerk-slot .cl-socialButtonsBlockButtonText,
+.auth-clerk-slot .uc-cl-social-text {
+  color: var(--ink) !important;
+  font-weight: 500 !important;
+  font-size: 0.875rem !important;
+}
+
+.auth-clerk-slot .cl-dividerLine,
+.auth-clerk-slot .uc-cl-divider-line {
+  background: var(--hairline) !important;
+}
+
+.auth-clerk-slot .cl-dividerText,
+.auth-clerk-slot .uc-cl-divider-text {
+  color: var(--subtle) !important;
+  font-size: 0.75rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+}
+
+.auth-clerk-slot .cl-formFieldLabel,
+.auth-clerk-slot .uc-cl-label {
+  font-size: 0.8125rem !important;
+  font-weight: 500 !important;
+  color: var(--muted) !important;
+}
+
+.auth-clerk-slot .cl-formFieldInput,
+.auth-clerk-slot .uc-cl-input {
+  min-height: 2.75rem !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--hairline-strong) !important;
+  border-radius: var(--radius-md, 0.5rem) !important;
+  color: var(--ink) !important;
+  font-size: 0.9375rem !important;
+  box-shadow: none !important;
+  transition: border-color 150ms ease, box-shadow 150ms ease !important;
+}
+
+.auth-clerk-slot .cl-formFieldInput:focus,
+.auth-clerk-slot .uc-cl-input:focus {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.14) !important;
+}
+
+.auth-clerk-slot .cl-formButtonPrimary,
+.auth-clerk-slot .uc-cl-primary-btn {
+  min-height: 2.75rem !important;
+  background: var(--gold) !important;
+  color: var(--on-gold) !important;
+  font-weight: 600 !important;
+  font-size: 0.9375rem !important;
+  border-radius: var(--radius-md, 0.5rem) !important;
+  box-shadow: none !important;
+  transition: background 150ms ease !important;
+}
+
+.auth-clerk-slot .cl-formButtonPrimary:hover,
+.auth-clerk-slot .uc-cl-primary-btn:hover {
+  background: var(--gold-hover) !important;
+}
+
+.auth-clerk-slot .cl-footer,
+.auth-clerk-slot .uc-cl-footer {
+  background: transparent !important;
+  background-image: none !important;
+  border-top: 1px solid var(--hairline) !important;
+  margin-top: 1.25rem !important;
+  padding-top: 0.875rem !important;
+}
+
+.auth-clerk-slot .cl-footerActionText,
+.auth-clerk-slot .uc-cl-footer-text {
+  color: var(--subtle) !important;
+  font-size: 0.8125rem !important;
+}
+
+.auth-clerk-slot .cl-footerActionLink,
+.auth-clerk-slot .uc-cl-footer-link {
+  color: var(--gold-ink) !important;
+  font-weight: 500 !important;
+  font-size: 0.8125rem !important;
 }
 
 .auth-form {
