@@ -167,6 +167,7 @@ export function defaultState() {
     isAuthenticated: false,
     scanLogs: [],
     favorites: { events: [], posts: [] },
+    userScopedByKey: {},
   };
 }
 
@@ -273,6 +274,7 @@ export function loadLocalState() {
       adminResources: Array.isArray(parsed.adminResources) && parsed.adminResources.length ? parsed.adminResources : base.adminResources,
       universityAnnouncements: Array.isArray(parsed.universityAnnouncements) ? parsed.universityAnnouncements : [],
       complaints: Array.isArray(parsed.complaints) ? parsed.complaints : [],
+      userScopedByKey: parsed.userScopedByKey && typeof parsed.userScopedByKey === 'object' ? parsed.userScopedByKey : {},
       systemSettings: parsed.systemSettings || base.systemSettings,
       vendorStatusByEmail: parsed.vendorStatusByEmail || base.vendorStatusByEmail,
       studentStatusByEmail: parsed.studentStatusByEmail || {},
@@ -321,7 +323,7 @@ async function tryBackend(path, options = {}) {
   if (!API_BASE || backendAvailable === false || isBackendInCooldown()) return null;
   try {
     const controller = new AbortController();
-    const timeoutMs = options.timeoutMs || (backendAvailable === null ? 1600 : 4500);
+    const timeoutMs = options.timeoutMs || (backendAvailable === null ? 8000 : 10000);
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     const authHeaders = {};
     let token = null;
@@ -2146,6 +2148,55 @@ export function submitCompletionReport(input) {
   return report;
 }
 
+function getUserScopeKey(user) {
+  if (!user) return '';
+  return String(user.id || user.email || '').trim().toLowerCase();
+}
+
+function snapshotUserScopedState(state, user) {
+  const key = getUserScopeKey(user);
+  if (!key) return;
+  if (!state.userScopedByKey || typeof state.userScopedByKey !== 'object') {
+    state.userScopedByKey = {};
+  }
+  state.userScopedByKey[key] = {
+    favorites: {
+      events: Array.isArray(state.favorites?.events) ? [...state.favorites.events] : [],
+      posts: Array.isArray(state.favorites?.posts) ? [...state.favorites.posts] : [],
+    },
+    followedVendors: Array.isArray(state.followedVendors) ? [...state.followedVendors] : [],
+    likedPostIds: Array.isArray(state.likedPostIds) ? [...state.likedPostIds] : [],
+    studentNotifications: Array.isArray(state.studentNotifications) ? [...state.studentNotifications] : [],
+    studentWaitlist: Array.isArray(state.studentWaitlist) ? [...state.studentWaitlist] : [],
+  };
+}
+
+function restoreUserScopedState(state, user) {
+  const key = getUserScopeKey(user);
+  const saved = key && state.userScopedByKey && state.userScopedByKey[key];
+  state.favorites = saved && saved.favorites
+    ? {
+        events: Array.isArray(saved.favorites.events) ? [...saved.favorites.events] : [],
+        posts: Array.isArray(saved.favorites.posts) ? [...saved.favorites.posts] : [],
+      }
+    : { events: [], posts: [] };
+  state.followedVendors = saved && Array.isArray(saved.followedVendors) ? [...saved.followedVendors] : [];
+  state.likedPostIds = saved && Array.isArray(saved.likedPostIds) ? [...saved.likedPostIds] : [];
+  state.studentNotifications = saved && Array.isArray(saved.studentNotifications) ? [...saved.studentNotifications] : [];
+  state.studentWaitlist = saved && Array.isArray(saved.studentWaitlist) ? [...saved.studentWaitlist] : [];
+}
+
+function switchActiveUserState(state, nextUser) {
+  const prevKey = getUserScopeKey(state.currentUser);
+  const nextKey = getUserScopeKey(nextUser);
+  if (prevKey && prevKey !== nextKey) {
+    snapshotUserScopedState(state, state.currentUser);
+  }
+  if (!prevKey || prevKey !== nextKey) {
+    restoreUserScopedState(state, nextUser);
+  }
+}
+
 export async function syncClerkSession(overrides = {}) {
   const res = await tryBackend('/auth/clerk/sync', {
     method: 'POST',
@@ -2153,11 +2204,13 @@ export async function syncClerkSession(overrides = {}) {
   });
   if (res && res.ok && res.user) {
     const state = loadLocalState();
+    switchActiveUserState(state, res.user);
     state.isAuthenticated = true;
-    state.currentUser = {
-      ...state.currentUser,
-      ...res.user,
-    };
+    state.currentUser = { ...res.user };
+    const role = normalizeRoleKey(res.user.role);
+    if (role === 'student' && Array.isArray(res.user.followedOrganizations) && res.user.followedOrganizations.length) {
+      state.followedVendors = toVendorSlugs(res.user.followedOrganizations);
+    }
     saveLocalState(state);
     return res;
   }
@@ -2166,8 +2219,17 @@ export async function syncClerkSession(overrides = {}) {
 
 export function signOutLocal() {
   const state = loadLocalState();
+  if (state.currentUser) {
+    snapshotUserScopedState(state, state.currentUser);
+  }
   state.isAuthenticated = false;
   state.currentUser = null;
+  state.favorites = { events: [], posts: [] };
+  state.followedVendors = [];
+  state.likedPostIds = [];
+  state.studentNotifications = [];
+  state.studentWaitlist = [];
+  state.vendorProfile = {};
   setBackendSessionToken(null);
   saveLocalState(state);
   return state;
@@ -2182,9 +2244,10 @@ function applyDefaultUserSession(userObj) {
     role,
   };
   delete clean.password;
+  switchActiveUserState(state, clean);
   state.isAuthenticated = true;
   state.currentUser = clean;
-  if (role === 'student' && Array.isArray(clean.followedOrganizations)) {
+  if (role === 'student' && Array.isArray(clean.followedOrganizations) && clean.followedOrganizations.length) {
     state.followedVendors = toVendorSlugs(clean.followedOrganizations);
   }
   if (role === 'organizer') {

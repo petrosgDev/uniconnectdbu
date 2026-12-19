@@ -139,17 +139,23 @@ async function loadClerkScript(publishableKey, frontendApi) {
 }
 
 async function syncClerkUserSession(clerk, overrides = {}) {
-  const res = await syncClerkSession(overrides);
+  const user = clerk && clerk.user;
+  const email = user
+    ? (user.primaryEmailAddress && user.primaryEmailAddress.emailAddress) ||
+      (Array.isArray(user.emailAddresses) && user.emailAddresses[0] && user.emailAddresses[0].emailAddress) ||
+      ''
+    : '';
+  const name = user ? user.fullName || user.username || (email ? email.split('@')[0] : '') : '';
+  const payload = {
+    ...(name ? { name } : {}),
+    ...(email ? { email } : {}),
+    ...(overrides || {}),
+  };
+  const res = await syncClerkSession(payload);
   if (res && res.ok && res.user) {
     return res;
   }
-  const user = clerk && clerk.user;
-  if (!user) return null;
-  const email =
-    (user.primaryEmailAddress && user.primaryEmailAddress.emailAddress) ||
-    (Array.isArray(user.emailAddresses) && user.emailAddresses[0] && user.emailAddresses[0].emailAddress) ||
-    '';
-  if (!email) return null;
+  if (!user || !email) return null;
   const existing = loadLocalState();
   const existingRole = existing.currentUser && existing.currentUser.email === email ? existing.currentUser.role : null;
   const role =
@@ -159,7 +165,7 @@ async function syncClerkUserSession(clerk, overrides = {}) {
     'student';
   const localUser = applyExternalAuthSession({
     id: user.id,
-    name: user.fullName || user.username || email.split('@')[0] || 'DBU Member',
+    name: name || 'DBU Member',
     email,
     role,
     authProvider: 'clerk',
