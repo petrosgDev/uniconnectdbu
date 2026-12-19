@@ -15,6 +15,15 @@ export default function ProtectedRoute({ allowedRoles = null, children }) {
     return <Navigate to={routeForRole(currentUser.role)} replace />;
   }
 
+  if (
+    location.pathname !== ROUTES.onboarding &&
+    currentUser.role !== 'admin' &&
+    !currentUser.onboardingCompleted
+  ) {
+    const nextUrl = `${location.pathname}${location.search || ''}`;
+    return <Navigate to={`${ROUTES.onboarding}?next=${encodeURIComponent(nextUrl)}`} replace />;
+  }
+
   return children;
 }
 

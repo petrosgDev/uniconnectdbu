@@ -22,7 +22,6 @@ export default function AuthPage() {
     loginWithCredentials,
     registerWithCredentials,
     signOut,
-    syncClerkRole,
   } = useEventHub();
 
   const location = useLocation();
@@ -185,43 +184,22 @@ export default function AuthPage() {
                 <div ref={clerkUserBtnRef}></div>
               </div>
 
-              <div style={{ marginTop: '1.25rem' }}>
-                <p className="auth-field-label">Portal</p>
-                <div className="auth-role-grid-3">
-                  {[
-                    { id: 'student', label: 'User', icon: 'UserCheck' },
-                    { id: 'organizer', label: 'Vendor', icon: 'Building2' },
-                    { id: 'admin', label: 'Admin', icon: 'ShieldCheck' },
-                  ].map((r) => {
-                    const clerkRole = (state.currentUser && state.currentUser.role) || 'student';
-                    return (
-                      <button
-                        key={r.id}
-                        type="button"
-                        className={`venue-list-btn ${clerkRole === r.id ? 'active' : ''}`}
-                        style={{ justifyContent: 'center', gap: '0.375rem', fontSize: '0.875rem', padding: '0.625rem' }}
-                        onClick={async () => {
-                          await syncClerkRole(r.id);
-                          navigate(routeForRole(r.id));
-                        }}
-                      >
-                        <Icon name={r.icon} size={14} />
-                        <span>{r.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
               <div className="auth-actions">
-                <Link
-                  to={routeForRole((state.currentUser && state.currentUser.role) || 'student')}
-                  className="btn btn-gold"
-                  style={{ flex: 1 }}
-                >
-                  <span>Open Dashboard</span>
-                  <Icon name="ArrowRight" size={16} />
-                </Link>
+                {(() => {
+                  const activeUser = currentUser || state.currentUser;
+                  const needsOnboarding = Boolean(activeUser && activeUser.role !== 'admin' && !activeUser.onboardingCompleted);
+                  const target = needsOnboarding
+                    ? safeNext
+                      ? `${ROUTES.onboarding}?next=${encodeURIComponent(safeNext)}`
+                      : ROUTES.onboarding
+                    : routeForRole((activeUser && activeUser.role) || 'student');
+                  return (
+                    <Link to={target} className="btn btn-gold" style={{ flex: 1 }}>
+                      <span>{needsOnboarding ? 'Complete Onboarding' : 'Open Dashboard'}</span>
+                      <Icon name="ArrowRight" size={16} />
+                    </Link>
+                  );
+                })()}
                 <button type="button" id="clerk-signout-btn" className="btn btn-outline" onClick={signOut}>
                   Sign Out
                 </button>
@@ -253,8 +231,22 @@ export default function AuthPage() {
                 </div>
               </div>
               <div className="auth-actions">
-                <Link to={destinationForUser(currentUser)} className="btn btn-gold" style={{ flex: 1 }}>
-                  <span>Open Dashboard</span>
+                <Link
+                  to={
+                    currentUser.role !== 'admin' && !currentUser.onboardingCompleted
+                      ? safeNext
+                        ? `${ROUTES.onboarding}?next=${encodeURIComponent(safeNext)}`
+                        : ROUTES.onboarding
+                      : destinationForUser(currentUser)
+                  }
+                  className="btn btn-gold"
+                  style={{ flex: 1 }}
+                >
+                  <span>
+                    {currentUser.role !== 'admin' && !currentUser.onboardingCompleted
+                      ? 'Complete Onboarding'
+                      : 'Open Dashboard'}
+                  </span>
                   <Icon name="ArrowRight" size={16} />
                 </Link>
                 <button type="button" id="local-signout-btn" className="btn btn-outline" onClick={signOut}>
