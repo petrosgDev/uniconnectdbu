@@ -330,18 +330,9 @@ export default function StudentDashboardPage() {
     href: item.href || undefined,
   }));
 
-  const handleQuickRegister = async (evt) => {
+  const handleQuickRegister = (evt) => {
     if (!evt) return;
-    const fields = Array.isArray(evt.registrationFields)
-      ? evt.registrationFields.filter((f) => f && f.label)
-      : [];
-    if (fields.length > 0) {
-      setRegModalEvent(evt);
-      return;
-    }
-    const res = await registerForEvent(evt.id, {});
-    setStatusTone(res.ok ? 'success' : 'error');
-    setSavedMsg(res.message);
+    setRegModalEvent(evt);
   };
 
   const renderDiscoveryEventCard = (e) => {

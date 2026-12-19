@@ -9,7 +9,7 @@ import Icon from '../components/common/Icon.jsx';
 
 export default function AuthPage() {
   useDocumentTitle(
-    'Sign In / Register — UniConnect DBU',
+    'Login / Sign Up — UniConnect DBU',
     'Sign in or create your Debre Birhan University UniConnect account for QR tickets, certificates, and event management.'
   );
 
@@ -38,6 +38,7 @@ export default function AuthPage() {
   const [dept, setDept] = useState('Computer Science');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [verificationCode, setVerificationCode] = useState('');
   const [pendingVerification, setPendingVerification] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -116,28 +117,6 @@ export default function AuthPage() {
     Boolean(oauthProvider) ||
     (isSsoReturning && (!clerkState.user || !currentUser)) ||
     (clerkState.enabled && Boolean(clerkState.user) && !currentUser);
-
-  const heading = isAuthLoading
-    ? 'Signing You In'
-    : clerkState.user || isAuthenticated
-      ? 'Your Account'
-      : pendingVerification
-        ? 'Verify Your Email'
-        : mode === 'register'
-          ? 'Create Account'
-          : 'Sign In';
-
-  const subheading = isAuthLoading
-    ? 'Preparing your UniConnect DBU session...'
-    : clerkState.user || isAuthenticated
-      ? 'Manage your profile or continue to your workspace.'
-      : pendingVerification
-        ? `Enter the verification code sent to ${email.trim()}`
-        : safeNext
-          ? mode === 'register'
-            ? 'Create your DBU account to continue.'
-            : 'Sign in with your DBU account to continue.'
-          : 'UniConnect DBU · Debre Birhan University';
 
   const resetFormMode = (nextMode) => {
     setMode(nextMode);
@@ -307,16 +286,59 @@ export default function AuthPage() {
     </svg>
   );
 
-  return (
-    <PublicLayout activeKey="auth" mainId="auth-root">
-      <section className="auth-section">
-        <div className="auth-shell">
-          <div className="auth-header">
-            <h1 className="auth-title">{heading}</h1>
-            <p className="auth-subtitle">{subheading}</p>
-          </div>
+  const campusIllustration = (
+    <svg
+      viewBox="0 0 340 240"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className="auth-welcome-illustration"
+      aria-hidden="true"
+    >
+      <ellipse cx="170" cy="212" rx="118" ry="12" fill="rgba(255,255,255,0.22)" />
+      <ellipse cx="170" cy="212" rx="92" ry="7" fill="rgba(255,255,255,0.88)" />
+      {/* Speech bubble */}
+      <rect x="148" y="24" width="38" height="28" rx="6" fill="#FFFFFF" />
+      <path d="M161 52L166 59L171 52H161Z" fill="#FFFFFF" />
+      <circle cx="160" cy="38" r="2.2" fill="#12679E" />
+      <circle cx="167" cy="38" r="2.2" fill="#12679E" />
+      <circle cx="174" cy="38" r="2.2" fill="#12679E" />
+      {/* Student 1 (left) */}
+      <circle cx="96" cy="84" r="9" fill="#F3C6B6" />
+      <path d="M88 80C89 74 98 72 103 77C105 80 104 84 102 85C99 81 92 81 88 80Z" fill="#1F2937" />
+      <path d="M86 96C88 92 104 92 107 97L112 128L84 128L86 96Z" fill="#1F2937" />
+      <path d="M105 98L128 74L133 79L108 108Z" fill="#F3C6B6" />
+      <path d="M85 98L76 124L84 126L90 104Z" fill="#F3C6B6" />
+      <rect x="75" y="114" width="14" height="17" rx="3" fill="#E5E7EB" />
+      <path d="M86 128L79 204H88L96 154L114 204H123L109 128H86Z" fill="#F9FAFB" />
+      <rect x="76" y="204" width="13" height="5" rx="2.5" fill="#111827" />
+      <rect x="113" y="204" width="13" height="5" rx="2.5" fill="#111827" />
+      {/* Student 2 (center) */}
+      <circle cx="168" cy="74" r="8.5" fill="#F0BFA8" />
+      <path d="M160 72C160 64 173 63 176 70C178 75 174 82 170 82C167 76 163 75 160 72Z" fill="#111827" />
+      <path d="M159 86C161 82 175 82 177 87L179 120L157 120L159 86Z" fill="#374151" />
+      <path d="M175 88L192 64L197 68L179 95Z" fill="#F0BFA8" />
+      <path d="M158 88L149 112L156 115L163 94Z" fill="#F0BFA8" />
+      <rect x="143" y="96" width="12" height="14" rx="2" fill="#FDE68A" transform="rotate(-10 143 96)" />
+      <path d="M158 120L148 198H157L168 148L177 198H186L178 120H158Z" fill="#FFFFFF" />
+      <rect x="145" y="198" width="13" height="5" rx="2.5" fill="#111827" />
+      <rect x="176" y="198" width="13" height="5" rx="2.5" fill="#111827" />
+      {/* Student 3 (right) */}
+      <circle cx="242" cy="80" r="9" fill="#F3C6B6" />
+      <path d="M234 77C235 71 247 70 250 76C251 79 249 82 246 82C242 78 238 78 234 77Z" fill="#1F2937" />
+      <path d="M231 92C234 88 250 88 253 93L255 128L229 128L231 92Z" fill="#FFFFFF" />
+      <path d="M231 94L214 70L219 66L235 88Z" fill="#F3C6B6" />
+      <path d="M252 94L261 124L254 126L248 102Z" fill="#F3C6B6" />
+      <path d="M230 128L226 204H235L242 152L252 204H261L254 128H230Z" fill="#4B5563" />
+      <rect x="223" y="204" width="13" height="5" rx="2.5" fill="#111827" />
+      <rect x="250" y="204" width="13" height="5" rx="2.5" fill="#111827" />
+    </svg>
+  );
 
-          {isAuthLoading ? (
+  if (isAuthLoading) {
+    return (
+      <PublicLayout activeKey="auth" mainId="auth-root">
+        <section className="auth-section">
+          <div className="auth-shell">
             <div className="auth-card auth-loading-card" role="status" aria-live="polite">
               <span className="auth-spinner" aria-hidden="true" />
               <p className="auth-loading-title">
@@ -326,7 +348,29 @@ export default function AuthPage() {
                 Please wait while we verify your session and redirect you.
               </p>
             </div>
-          ) : clerkState.enabled && clerkState.user ? (
+          </div>
+        </section>
+      </PublicLayout>
+    );
+  }
+
+  if (clerkState.enabled && clerkState.user) {
+    const activeUser = currentUser || state.currentUser;
+    const needsOnboarding = Boolean(activeUser && activeUser.role !== 'admin' && !activeUser.onboardingCompleted);
+    const target = needsOnboarding
+      ? safeNext
+        ? `${ROUTES.onboarding}?next=${encodeURIComponent(safeNext)}`
+        : ROUTES.onboarding
+      : routeForRole((activeUser && activeUser.role) || 'student');
+
+    return (
+      <PublicLayout activeKey="auth" mainId="auth-root">
+        <section className="auth-section">
+          <div className="auth-shell">
+            <div className="auth-header">
+              <h1 className="auth-title">Your Account</h1>
+              <p className="auth-subtitle">Manage your profile or continue to your workspace.</p>
+            </div>
             <div className="auth-card">
               <div className="auth-session-head">
                 <div style={{ minWidth: 0 }}>
@@ -357,24 +401,27 @@ export default function AuthPage() {
               </div>
 
               <div className="auth-actions">
-                {(() => {
-                  const activeUser = currentUser || state.currentUser;
-                  const needsOnboarding = Boolean(activeUser && activeUser.role !== 'admin' && !activeUser.onboardingCompleted);
-                  const target = needsOnboarding
-                    ? safeNext
-                      ? `${ROUTES.onboarding}?next=${encodeURIComponent(safeNext)}`
-                      : ROUTES.onboarding
-                    : routeForRole((activeUser && activeUser.role) || 'student');
-                  return (
-                    <Link to={target} className="btn btn-gold btn-full" style={{ padding: '0.75rem' }}>
-                      <span>{needsOnboarding ? 'Complete Onboarding' : 'Open Dashboard'}</span>
-                      <Icon name="ArrowRight" size={16} />
-                    </Link>
-                  );
-                })()}
+                <Link to={target} className="btn btn-gold btn-full" style={{ padding: '0.75rem' }}>
+                  <span>{needsOnboarding ? 'Complete Onboarding' : 'Open Dashboard'}</span>
+                  <Icon name="ArrowRight" size={16} />
+                </Link>
               </div>
             </div>
-          ) : !clerkState.enabled && isAuthenticated && currentUser ? (
+          </div>
+        </section>
+      </PublicLayout>
+    );
+  }
+
+  if (!clerkState.enabled && isAuthenticated && currentUser) {
+    return (
+      <PublicLayout activeKey="auth" mainId="auth-root">
+        <section className="auth-section">
+          <div className="auth-shell">
+            <div className="auth-header">
+              <h1 className="auth-title">Your Account</h1>
+              <p className="auth-subtitle">Manage your profile or continue to your workspace.</p>
+            </div>
             <div className="auth-card">
               <div className="auth-session-head">
                 <div style={{ minWidth: 0 }}>
@@ -423,237 +470,280 @@ export default function AuthPage() {
                 </button>
               </div>
             </div>
-          ) : pendingVerification ? (
-            <div className="auth-card">
-              <form className="auth-form" onSubmit={handleVerificationSubmit}>
-                <div>
-                  <label htmlFor="auth-verify-code" className="auth-field-label">
-                    Verification Code
-                  </label>
-                  <input
-                    id="auth-verify-code"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    className="input"
-                    value={verificationCode}
-                    onChange={(e) => setVerificationCode(e.target.value)}
-                    placeholder="Enter 6-digit code"
-                  />
-                </div>
+          </div>
+        </section>
+      </PublicLayout>
+    );
+  }
 
-                {notice ? (
-                  <p role="status" className="status-box" style={{ marginTop: 0 }}>
-                    {notice}
-                  </p>
-                ) : null}
-                {error ? (
-                  <p role="alert" className="status-box error" style={{ marginTop: 0 }}>
-                    {error}
-                  </p>
-                ) : null}
+  return (
+    <PublicLayout activeKey="auth" mainId="auth-root">
+      <section className="auth-section auth-split-section">
+        <div className="auth-split-card">
+          <div className="auth-split-left">
+            {pendingVerification ? (
+              <div className="auth-split-form-wrap">
+                <h1 className="auth-split-title">Verify Email</h1>
+                <p className="auth-split-subtitle">
+                  Enter the verification code sent to <strong>{email.trim()}</strong>
+                </p>
 
-                <button
-                  type="submit"
-                  className="btn btn-gold btn-full"
-                  disabled={submitting}
-                  style={{ padding: '0.75rem' }}
-                >
-                  {submitting ? (
-                    <>
-                      <span className="auth-spinner auth-spinner-sm" aria-hidden="true" />
-                      <span>Verifying...</span>
-                    </>
-                  ) : (
-                    <>
+                <form className="auth-form" onSubmit={handleVerificationSubmit} style={{ marginTop: '1.75rem' }}>
+                  <div className="auth-underline-field">
+                    <label htmlFor="auth-verify-code" className="sr-only">
+                      Verification Code
+                    </label>
+                    <input
+                      id="auth-verify-code"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      className="auth-underline-input"
+                      value={verificationCode}
+                      onChange={(e) => setVerificationCode(e.target.value)}
+                      placeholder="Enter 6-digit code"
+                    />
+                  </div>
+
+                  {notice ? (
+                    <p role="status" className="status-box" style={{ marginTop: 0 }}>
+                      {notice}
+                    </p>
+                  ) : null}
+                  {error ? (
+                    <p role="alert" className="status-box error" style={{ marginTop: 0 }}>
+                      {error}
+                    </p>
+                  ) : null}
+
+                  <button type="submit" className="btn btn-gold auth-split-submit" disabled={submitting}>
+                    {submitting ? (
+                      <>
+                        <span className="auth-spinner auth-spinner-sm" aria-hidden="true" />
+                        <span>Verifying...</span>
+                      </>
+                    ) : (
                       <span>Verify &amp; Continue</span>
-                      <Icon name="ArrowRight" size={16} />
-                    </>
-                  )}
-                </button>
+                    )}
+                  </button>
 
-                <button
-                  type="button"
-                  className="btn btn-outline btn-full"
-                  onClick={() => {
-                    setPendingVerification(null);
-                    setVerificationCode('');
-                    setError('');
-                    setNotice('');
-                  }}
-                >
-                  Back
-                </button>
-              </form>
-            </div>
-          ) : (
-            <div className="auth-card">
-              <div className="segmented auth-tabs">
-                <button
-                  type="button"
-                  id="tab-signin"
-                  className={`segmented-btn ${mode === 'signin' ? 'active' : ''}`}
-                  onClick={() => resetFormMode('signin')}
-                >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  id="tab-register"
-                  className={`segmented-btn ${mode === 'register' ? 'active' : ''}`}
-                  onClick={() => resetFormMode('register')}
-                >
-                  Create Account
-                </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline auth-split-submit"
+                    onClick={() => {
+                      setPendingVerification(null);
+                      setVerificationCode('');
+                      setError('');
+                      setNotice('');
+                    }}
+                  >
+                    Back
+                  </button>
+                </form>
               </div>
+            ) : (
+              <div className="auth-split-form-wrap">
+                <h1 className="auth-split-title">{mode === 'signin' ? 'Login' : 'Sign Up'}</h1>
+                <p className="auth-split-subtitle">
+                  {mode === 'signin'
+                    ? 'Enter your account details'
+                    : 'Create your UniConnect DBU account'}
+                </p>
 
-              {clerkState.enabled ? (
-                <>
-                  <div className="auth-oauth-grid">
+                {!clerkState.enabled ? (
+                  <div className="auth-role-grid" style={{ marginTop: '1.25rem' }}>
                     <button
                       type="button"
-                      id="clerk-oauth-google"
-                      className="btn btn-outline auth-oauth-btn"
-                      disabled={submitting}
-                      onClick={() => handleOAuth('oauth_google')}
+                      id="role-student"
+                      className={`venue-list-btn ${role === 'student' ? 'active' : ''}`}
+                      style={{ justifyContent: 'center', gap: '0.5rem', fontSize: '0.875rem', padding: '0.55rem' }}
+                      onClick={() => {
+                        setRole('student');
+                        setError('');
+                      }}
                     >
-                      {googleIcon}
-                      <span>Google</span>
+                      <Icon name="UserCheck" size={14} />
+                      <span>Student</span>
                     </button>
                     <button
                       type="button"
-                      id="clerk-oauth-microsoft"
-                      className="btn btn-outline auth-oauth-btn"
-                      disabled={submitting}
-                      onClick={() => handleOAuth('oauth_microsoft')}
+                      id="role-organizer"
+                      className={`venue-list-btn ${role === 'organizer' ? 'active' : ''}`}
+                      style={{ justifyContent: 'center', gap: '0.5rem', fontSize: '0.875rem', padding: '0.55rem' }}
+                      onClick={() => {
+                        setRole('organizer');
+                        setError('');
+                      }}
                     >
-                      {microsoftIcon}
-                      <span>Microsoft</span>
+                      <Icon name="Building2" size={14} />
+                      <span>Organizer / Vendor</span>
+                    </button>
+                  </div>
+                ) : null}
+
+                <form id="auth-form" className="auth-split-form" onSubmit={handleSubmit}>
+                  {mode === 'register' ? (
+                    <div className="auth-split-row-2">
+                      <div className="auth-underline-field">
+                        <label htmlFor="auth-name" className="sr-only">
+                          {!clerkState.enabled && role === 'organizer' ? 'Organization / Vendor Name' : 'Full Name'}
+                        </label>
+                        <input
+                          id="auth-name"
+                          className="auth-underline-input"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          placeholder={!clerkState.enabled && role === 'organizer' ? 'Organization Name' : 'Full Name'}
+                        />
+                      </div>
+                      <div className="auth-underline-field">
+                        <label htmlFor="auth-dept" className="sr-only">
+                          Department
+                        </label>
+                        <input
+                          id="auth-dept"
+                          className="auth-underline-input"
+                          value={dept}
+                          onChange={(e) => setDept(e.target.value)}
+                          placeholder="Department"
+                        />
+                      </div>
+                    </div>
+                  ) : null}
+
+                  <div className="auth-underline-field">
+                    <label htmlFor="auth-email" className="sr-only">
+                      Email
+                    </label>
+                    <input
+                      id="auth-email"
+                      type="email"
+                      className="auth-underline-input"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Email"
+                      autoComplete="email"
+                    />
+                  </div>
+
+                  <div className="auth-underline-field auth-password-wrap">
+                    <label htmlFor="auth-password" className="sr-only">
+                      Password
+                    </label>
+                    <input
+                      id="auth-password"
+                      type={showPassword ? 'text' : 'password'}
+                      className="auth-underline-input"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Password"
+                      autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                    />
+                    <button
+                      type="button"
+                      className="auth-eye-btn"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      onClick={() => setShowPassword((prev) => !prev)}
+                    >
+                      <Icon name={showPassword ? 'EyeOff' : 'Eye'} size={16} />
                     </button>
                   </div>
 
-                  <div className="auth-divider">
-                    <span className="auth-divider-line" />
-                    <span>or continue with email</span>
-                    <span className="auth-divider-line" />
-                  </div>
-                </>
-              ) : (
-                <div className="auth-role-grid" style={{ marginBottom: '1rem' }}>
-                  <button
-                    type="button"
-                    id="role-student"
-                    className={`venue-list-btn ${role === 'student' ? 'active' : ''}`}
-                    style={{ justifyContent: 'center', gap: '0.5rem', fontSize: '0.875rem', padding: '0.625rem' }}
-                    onClick={() => {
-                      setRole('student');
-                      setError('');
-                    }}
-                  >
-                    <Icon name="UserCheck" size={14} />
-                    <span>Student</span>
-                  </button>
-                  <button
-                    type="button"
-                    id="role-organizer"
-                    className={`venue-list-btn ${role === 'organizer' ? 'active' : ''}`}
-                    style={{ justifyContent: 'center', gap: '0.5rem', fontSize: '0.875rem', padding: '0.625rem' }}
-                    onClick={() => {
-                      setRole('organizer');
-                      setError('');
-                    }}
-                  >
-                    <Icon name="Building2" size={14} />
-                    <span>Organizer / Vendor</span>
-                  </button>
-                </div>
-              )}
+                  {error ? (
+                    <p role="alert" className="status-box error" style={{ marginTop: 0 }}>
+                      {error}
+                    </p>
+                  ) : null}
 
-              <form id="auth-form" className="auth-form" onSubmit={handleSubmit}>
-                {mode === 'register' ? (
-                  <div className="grid-2" style={{ gap: '0.75rem' }}>
-                    <div>
-                      <label htmlFor="auth-name" className="auth-field-label">
-                        {!clerkState.enabled && role === 'organizer' ? 'Organization / Vendor Name' : 'Full Name'}
-                      </label>
-                      <input
-                        id="auth-name"
-                        className="input"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder={!clerkState.enabled && role === 'organizer' ? 'DBU ICT Club' : 'Abebe Bikila'}
-                      />
+                  <button type="submit" className="btn btn-gold auth-split-submit" disabled={submitting}>
+                    {submitting ? (
+                      <>
+                        <span className="auth-spinner auth-spinner-sm" aria-hidden="true" />
+                        <span>{mode === 'signin' ? 'Logging in...' : 'Creating account...'}</span>
+                      </>
+                    ) : (
+                      <span>{mode === 'signin' ? 'Login' : 'Sign Up'}</span>
+                    )}
+                  </button>
+                </form>
+
+                {clerkState.enabled ? (
+                  <>
+                    <div className="auth-divider" style={{ margin: '1.25rem 0 1rem' }}>
+                      <span className="auth-divider-line" />
+                      <span>or continue with</span>
+                      <span className="auth-divider-line" />
                     </div>
-                    <div>
-                      <label htmlFor="auth-dept" className="auth-field-label">
-                        {!clerkState.enabled && role === 'organizer' ? 'Department / Category' : 'Department'}
-                      </label>
-                      <input
-                        id="auth-dept"
-                        className="input"
-                        value={dept}
-                        onChange={(e) => setDept(e.target.value)}
-                      />
+
+                    <div className="auth-oauth-grid">
+                      <button
+                        type="button"
+                        id="clerk-oauth-google"
+                        className="btn btn-outline auth-oauth-btn"
+                        disabled={submitting}
+                        onClick={() => handleOAuth('oauth_google')}
+                      >
+                        {googleIcon}
+                        <span>Google</span>
+                      </button>
+                      <button
+                        type="button"
+                        id="clerk-oauth-microsoft"
+                        className="btn btn-outline auth-oauth-btn"
+                        disabled={submitting}
+                        onClick={() => handleOAuth('oauth_microsoft')}
+                      >
+                        {microsoftIcon}
+                        <span>Microsoft</span>
+                      </button>
                     </div>
-                  </div>
+                  </>
                 ) : null}
 
-                <div>
-                  <label htmlFor="auth-email" className="auth-field-label">
-                    Email
-                  </label>
-                  <input
-                    id="auth-email"
-                    type="email"
-                    className="input"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@dbu.edu.et"
-                    autoComplete="email"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="auth-password" className="auth-field-label">
-                    Password
-                  </label>
-                  <input
-                    id="auth-password"
-                    type="password"
-                    className="input"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={clerkState.enabled ? 'At least 8 characters' : 'Enter your password'}
-                    autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-                  />
-                </div>
-
-                {error ? (
-                  <p role="alert" className="status-box error" style={{ marginTop: 0 }}>
-                    {error}
-                  </p>
-                ) : null}
-
-                <button
-                  type="submit"
-                  className="btn btn-gold btn-full"
-                  disabled={submitting}
-                  style={{ padding: '0.75rem' }}
-                >
-                  {submitting ? (
+                <p className="auth-split-switch">
+                  {mode === 'signin' ? (
                     <>
-                      <span className="auth-spinner auth-spinner-sm" aria-hidden="true" />
-                      <span>{mode === 'signin' ? 'Signing in...' : 'Creating account...'}</span>
+                      Don&apos;t have an account?{' '}
+                      <button
+                        type="button"
+                        id="tab-register"
+                        className="auth-split-switch-btn"
+                        onClick={() => resetFormMode('register')}
+                      >
+                        Sign Up
+                      </button>
                     </>
                   ) : (
                     <>
-                      <span>{mode === 'signin' ? 'Continue' : 'Create Account'}</span>
-                      <Icon name="ArrowRight" size={16} />
+                      Already have an account?{' '}
+                      <button
+                        type="button"
+                        id="tab-signin"
+                        className="auth-split-switch-btn"
+                        onClick={() => resetFormMode('signin')}
+                      >
+                        Login
+                      </button>
                     </>
                   )}
-                </button>
-              </form>
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="auth-split-right">
+            <div className="auth-welcome-inner">
+              {campusIllustration}
+              <h2 className="auth-welcome-title">
+                <strong>Welcome</strong> to UniConnect
+              </h2>
+              <p className="auth-welcome-subtitle">
+                {mode === 'signin'
+                  ? 'Login to access your DBU campus account'
+                  : 'Create an account to explore DBU events & passes'}
+              </p>
             </div>
-          )}
+          </div>
         </div>
       </section>
     </PublicLayout>
