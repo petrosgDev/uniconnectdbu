@@ -4,6 +4,7 @@ import { ROUTES, slugifyVendor } from '../../config/routes.js';
 import { getUserInitials, normalizeImagePath } from '../../services/apiClient.js';
 import { useEventHub } from '../../context/EventHubContext.jsx';
 import Icon from '../common/Icon.jsx';
+import ConfirmModal from '../common/ConfirmModal.jsx';
 
 export default function SocialPostCard({
   post,
@@ -36,6 +37,7 @@ export default function SocialPostCard({
   const [commentText, setCommentText] = useState('');
   const [commentError, setCommentError] = useState('');
   const [showAllComments, setShowAllComments] = useState(false);
+  const [confirmAction, setConfirmAction] = useState(null);
 
   if (!post) return null;
   const profileUrl = ROUTES.vendorProfile(vendorSlug || post.organizationName);
@@ -229,7 +231,16 @@ export default function SocialPostCard({
               <button
                 type="button"
                 className="btn btn-outline btn-xs"
-                onClick={() => onDelete(post.id)}
+                onClick={() =>
+                  setConfirmAction({
+                    title: 'Delete Post',
+                    message: 'Are you sure you want to delete this post from your feed?',
+                    confirmLabel: 'Delete Post',
+                    onConfirm: async () => {
+                      await onDelete(post.id);
+                    },
+                  })
+                }
                 style={{ borderRadius: 'var(--radius-sm)' }}
               >
                 <Icon name="Trash2" size={13} />
@@ -278,7 +289,16 @@ export default function SocialPostCard({
                             className="social-comment-del-btn"
                             title="Delete comment"
                             aria-label="Delete comment"
-                            onClick={() => deletePostComment(c.id)}
+                            onClick={() =>
+                              setConfirmAction({
+                                title: 'Delete Comment',
+                                message: 'Are you sure you want to delete this comment?',
+                                confirmLabel: 'Delete Comment',
+                                onConfirm: async () => {
+                                  await deletePostComment(c.id);
+                                },
+                              })
+                            }
                           >
                             <Icon name="Trash2" size={12} />
                           </button>
@@ -336,6 +356,18 @@ export default function SocialPostCard({
           ) : null}
         </div>
       ) : null}
+
+      <ConfirmModal
+        isOpen={Boolean(confirmAction)}
+        title={confirmAction?.title}
+        message={confirmAction?.message}
+        confirmLabel={confirmAction?.confirmLabel}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={async () => {
+          if (confirmAction?.onConfirm) await confirmAction.onConfirm();
+          setConfirmAction(null);
+        }}
+      />
     </article>
   );
 }

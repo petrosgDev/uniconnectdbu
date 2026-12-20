@@ -12,6 +12,7 @@ import Icon from '../components/common/Icon.jsx';
 import { AdminStatusPill } from '../components/common/StatusBadge.jsx';
 import AdminBarChart from '../components/admin/AdminBarChart.jsx';
 import { downloadCertificatePdf } from '../components/certificates/certificateGenerator.js';
+import ConfirmModal from '../components/common/ConfirmModal.jsx';
 import { preventInvalidNumberKey, validateNumber } from '../utils/validation.js';
 
 const ADMIN_NAV = [
@@ -82,6 +83,7 @@ export default function AdminDashboardPage() {
   const [rescheduleEventId, setRescheduleEventId] = useState(null);
   const [reschedDate, setReschedDate] = useState('');
   const [reschedTime, setReschedTime] = useState('');
+  const [confirmAction, setConfirmAction] = useState(null);
 
   // Add venue form
   const [avName, setAvName] = useState('');
@@ -835,11 +837,18 @@ export default function AdminDashboardPage() {
                             <button
                               type="button"
                               className="btn btn-danger-outline btn-xs"
-                              onClick={async () => {
-                                await updateEventStatus(e.id, 'archived', 'Cancelled by Student Affairs.');
-                                setStatusTone('error');
-                                setStatusFlash('Event cancelled / archived.');
-                              }}
+                              onClick={() =>
+                                setConfirmAction({
+                                  title: 'Cancel & Archive Event',
+                                  message: `Are you sure you want to cancel and archive "${e.title}"?`,
+                                  confirmLabel: 'Cancel Event',
+                                  onConfirm: async () => {
+                                    await updateEventStatus(e.id, 'archived', 'Cancelled by Student Affairs.');
+                                    setStatusTone('error');
+                                    setStatusFlash('Event cancelled / archived.');
+                                  },
+                                })
+                              }
                             >
                               Cancel
                             </button>
@@ -901,7 +910,18 @@ export default function AdminDashboardPage() {
                             >
                               {v.status === 'available' ? 'Mark Booked' : 'Mark Available'}
                             </button>
-                            <button type="button" className="btn btn-danger-outline btn-xs" onClick={() => adminDeleteVenue(v.id)}>
+                            <button
+                              type="button"
+                              className="btn btn-danger-outline btn-xs"
+                              onClick={() =>
+                                setConfirmAction({
+                                  title: 'Remove Campus Venue',
+                                  message: `Are you sure you want to remove "${v.name}" from the venues registry?`,
+                                  confirmLabel: 'Remove Venue',
+                                  onConfirm: () => adminDeleteVenue(v.id),
+                                })
+                              }
+                            >
                               Remove
                             </button>
                           </div>
@@ -1684,6 +1704,17 @@ export default function AdminDashboardPage() {
 
         {renderSection()}
       </div>
+      <ConfirmModal
+        isOpen={Boolean(confirmAction)}
+        title={confirmAction?.title}
+        message={confirmAction?.message}
+        confirmLabel={confirmAction?.confirmLabel}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={async () => {
+          if (confirmAction?.onConfirm) await confirmAction.onConfirm();
+          setConfirmAction(null);
+        }}
+      />
     </DashboardLayout>
   );
 }

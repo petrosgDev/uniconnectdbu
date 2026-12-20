@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import EventHubData from '../data/eventHubData.js';
+import ConfirmModal from '../components/common/ConfirmModal.jsx';
 import { ROUTES } from '../config/routes.js';
 import {
   computeAvailableSeats,
@@ -203,6 +204,7 @@ export default function StudentDashboardPage() {
 
   const [regModalEvent, setRegModalEvent] = useState(null);
   const [inspectTicketId, setInspectTicketId] = useState(null);
+  const [confirmAction, setConfirmAction] = useState(null);
 
   const user = currentUser || { name: 'Student', email: '', department: 'Computer Science' };
   const [profileForm, setProfileForm] = useState({
@@ -1195,11 +1197,18 @@ export default function StudentDashboardPage() {
                                 <button
                                   type="button"
                                   className="btn btn-danger-outline btn-xs"
-                                  onClick={async () => {
-                                    await cancelTicket(t.id);
-                                    setStatusTone('success');
-                                    setSavedMsg('Registration cancelled.');
-                                  }}
+                                  onClick={() =>
+                                    setConfirmAction({
+                                      title: 'Cancel Registration',
+                                      message: `Are you sure you want to cancel your registration for "${t.eventTitle}"?`,
+                                      confirmLabel: 'Cancel Registration',
+                                      onConfirm: async () => {
+                                        await cancelTicket(t.id);
+                                        setStatusTone('success');
+                                        setSavedMsg('Registration cancelled.');
+                                      },
+                                    })
+                                  }
                                 >
                                   Cancel
                                 </button>
@@ -2021,6 +2030,17 @@ export default function StudentDashboardPage() {
         }}
       />
 
+      <ConfirmModal
+        isOpen={Boolean(confirmAction)}
+        title={confirmAction?.title}
+        message={confirmAction?.message}
+        confirmLabel={confirmAction?.confirmLabel}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={async () => {
+          if (confirmAction?.onConfirm) await confirmAction.onConfirm();
+          setConfirmAction(null);
+        }}
+      />
 
     </DashboardLayout>
   );

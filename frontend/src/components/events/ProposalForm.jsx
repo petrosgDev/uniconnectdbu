@@ -3,6 +3,7 @@ import EventHubData from '../../data/eventHubData.js';
 import { normalizeImagePath, uploadImage, validateEventForm } from '../../services/apiClient.js';
 import CustomSelect from '../common/CustomSelect.jsx';
 import Icon from '../common/Icon.jsx';
+import ConfirmModal from '../common/ConfirmModal.jsx';
 import { preventInvalidNumberKey } from '../../utils/validation.js';
 import UploadThingEvidenceBox from '../organizer/UploadThingEvidenceBox.jsx';
 
@@ -42,6 +43,7 @@ export default function ProposalForm({
       ? JSON.parse(JSON.stringify(initialForm.registrationFields))
       : [],
   }));
+  const [confirmRemoveFieldIdx, setConfirmRemoveFieldIdx] = useState(null);
   const [errors, setErrors] = useState({});
   const [statusMessage, setStatusMessage] = useState('');
   const [uploadImgStatus, setUploadImgStatus] = useState({
@@ -577,7 +579,7 @@ export default function ProposalForm({
                     <button
                       type="button"
                       className="btn btn-danger-outline btn-xs"
-                      onClick={() => removeRegField(idx)}
+                      onClick={() => setConfirmRemoveFieldIdx(idx)}
                     >
                       <Icon name="Trash2" size={14} />
                       <span>Remove</span>
@@ -690,6 +692,20 @@ export default function ProposalForm({
           <span>{form.id ? 'Save Event Changes' : 'Submit Event Proposal'}</span>
         </button>
       </div>
+
+      <ConfirmModal
+        isOpen={confirmRemoveFieldIdx !== null}
+        title="Remove Registration Field"
+        message="Are you sure you want to remove this custom registration field?"
+        confirmLabel="Remove Field"
+        onCancel={() => setConfirmRemoveFieldIdx(null)}
+        onConfirm={() => {
+          if (confirmRemoveFieldIdx !== null) {
+            removeRegField(confirmRemoveFieldIdx);
+          }
+          setConfirmRemoveFieldIdx(null);
+        }}
+      />
     </form>
   );
 }

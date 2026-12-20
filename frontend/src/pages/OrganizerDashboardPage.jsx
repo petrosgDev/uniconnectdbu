@@ -28,6 +28,7 @@ import AttendanceTrendChart from '../components/organizer/AttendanceTrendChart.j
 import UploadThingEvidenceBox from '../components/organizer/UploadThingEvidenceBox.jsx';
 import SocialPostCard from '../components/social/SocialPostCard.jsx';
 import CertificateStudioPanel from '../components/certificates/CertificateStudioPanel.jsx';
+import ConfirmModal from '../components/common/ConfirmModal.jsx';
 import { preventInvalidNumberKey, validateEmail, validateNumber, validatePhone } from '../utils/validation.js';
 
 export const ORGANIZER_NAV_SECTIONS = [
@@ -178,6 +179,7 @@ export default function OrganizerDashboardPage() {
   const [vrRoom, setVrRoom] = useState('');
   const [vrChairs, setVrChairs] = useState(100);
   const [vrTables, setVrTables] = useState(4);
+  const [confirmRemovePhoto, setConfirmRemovePhoto] = useState(false);
   const [vrResources, setVrResources] = useState([]);
   const [vrNotes, setVrNotes] = useState('');
 
@@ -1735,10 +1737,7 @@ export default function OrganizerDashboardPage() {
                 <button
                   type="button"
                   className="btn btn-outline btn-xs social-composer-remove-img"
-                  onClick={() => {
-                    setPostForm((p) => ({ ...p, imageUrl: '' }));
-                    setPostImgStatus('');
-                  }}
+                  onClick={() => setConfirmRemovePhoto(true)}
                 >
                   <Icon name="X" size={13} />
                   <span>Remove Photo</span>
@@ -2578,6 +2577,18 @@ export default function OrganizerDashboardPage() {
 
         {renderSection()}
       </div>
+      <ConfirmModal
+        isOpen={confirmRemovePhoto}
+        title="Remove Attached Photo"
+        message="Are you sure you want to remove the attached photo from this post?"
+        confirmLabel="Remove Photo"
+        onCancel={() => setConfirmRemovePhoto(false)}
+        onConfirm={() => {
+          setPostForm((p) => ({ ...p, imageUrl: '' }));
+          setPostImgStatus('');
+          setConfirmRemovePhoto(false);
+        }}
+      />
     </DashboardLayout>
   );
 }
