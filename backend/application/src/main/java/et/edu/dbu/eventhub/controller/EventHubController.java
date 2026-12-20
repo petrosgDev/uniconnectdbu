@@ -90,15 +90,25 @@ public class EventHubController {
     }
 
     @PostMapping("/events")
-    public ResponseEntity<CampusEvent> createEvent(@RequestBody CampusEvent payload) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.createEvent(payload));
+    public ResponseEntity<?> createEvent(@RequestBody CampusEvent payload) {
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED).body(service.createEvent(payload));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("ok", false, "message", e.getMessage()));
+        }
     }
 
     @PutMapping("/events/{id}")
-    public ResponseEntity<CampusEvent> updateEvent(@PathVariable String id, @RequestBody CampusEvent payload) {
+    public ResponseEntity<?> updateEvent(@PathVariable String id, @RequestBody CampusEvent payload) {
+        if (payload != null && payload.getCapacity() > 0 && (payload.getCapacity() < 5 || payload.getCapacity() > 5000)) {
+            return ResponseEntity.badRequest().body(Map.of("ok", false, "message", "Capacity must be between 5 and 5,000."));
+        }
+        if (payload != null && payload.getPriceEtb() < 0) {
+            return ResponseEntity.badRequest().body(Map.of("ok", false, "message", "Ticket price cannot be negative."));
+        }
         return service.updateEvent(id, payload)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .<ResponseEntity<?>>map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PatchMapping("/events/{id}/status")
@@ -319,10 +329,10 @@ public class EventHubController {
     public ResponseEntity<Map<String, Object>> login(@RequestBody Map<String, String> credentials) {
         String email = credentials.getOrDefault("email", "").trim();
         String password = credentials.getOrDefault("password", "");
-        if (email.isBlank() || password.isBlank()) {
+        if (!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$") || password.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of(
                     "ok", false,
-                    "message", "Email and password are required."
+                    "message", "A valid email and password are required."
             ));
         }
         return clerkAuthService.authenticateLocal(email, password)
@@ -344,10 +354,10 @@ public class EventHubController {
         String password = payload.getOrDefault("password", "");
         String department = payload.getOrDefault("department", "Computer Science");
         String role = payload.getOrDefault("role", "student");
-        if (name.length() < 2 || !email.contains("@") || password.length() < 4) {
+        if (name.length() < 2 || !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$") || password.length() < 4) {
             return ResponseEntity.badRequest().body(Map.of(
                     "ok", false,
-                    "message", "Provide a valid name, email, and minimum 4-character password."
+                    "message", "Provide a valid name, email address, and minimum 4-character password."
             ));
         }
         try {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Modal from '../common/Modal.jsx';
 import CustomSelect from '../common/CustomSelect.jsx';
 import Icon from '../common/Icon.jsx';
+import { preventInvalidNumberKey, validateEmail, validateNumber, validatePhone } from '../../utils/validation.js';
 
 export default function RegistrationModal({ event, onClose, onSubmit }) {
   const fields = Array.isArray(event?.registrationFields)
@@ -32,6 +33,19 @@ export default function RegistrationModal({ event, onClose, onSubmit }) {
       responses[field.id] = val;
       if (field.required && !val) {
         nextErrors[field.id] = `${field.label} is required.`;
+        return;
+      }
+      if (val) {
+        if (field.type === 'email') {
+          const err = validateEmail(val, { required: field.required, label: field.label });
+          if (err) nextErrors[field.id] = err;
+        } else if (field.type === 'number') {
+          const err = validateNumber(val, { min: 0, integer: false, required: field.required, label: field.label });
+          if (err) nextErrors[field.id] = err;
+        } else if (field.type === 'tel') {
+          const err = validatePhone(val, { required: field.required, label: field.label });
+          if (err) nextErrors[field.id] = err;
+        }
       }
     });
 
@@ -165,10 +179,12 @@ export default function RegistrationModal({ event, onClose, onSubmit }) {
                 <input
                   id={fieldId}
                   type={['number', 'tel', 'email'].includes(field.type) ? field.type : 'text'}
+                  min={field.type === 'number' ? 0 : undefined}
                   className="input"
                   style={{ marginTop: '0.375rem' }}
                   placeholder={field.placeholder || ''}
                   value={val}
+                  onKeyDown={field.type === 'number' ? (ev) => preventInvalidNumberKey(ev, { allowDecimal: true }) : undefined}
                   onChange={(e) => setValues((prev) => ({ ...prev, [field.id]: e.target.value }))}
                 />
               )}

@@ -3,6 +3,7 @@ import { uploadImage } from '../../services/apiClient.js';
 import { useEventHub } from '../../context/EventHubContext.jsx';
 import CustomSelect from '../common/CustomSelect.jsx';
 import Icon from '../common/Icon.jsx';
+import { preventInvalidNumberKey, validateNumber } from '../../utils/validation.js';
 import CertificatePreviewCard from './CertificatePreviewCard.jsx';
 import {
   CERTIFICATE_TEMPLATES,
@@ -429,7 +430,9 @@ export default function CertificateStudioPanel({
                 className="input mono"
                 min={1}
                 max={200}
+                step={1}
                 value={hoursCompleted}
+                onKeyDown={(e) => preventInvalidNumberKey(e)}
                 onChange={(e) => setHoursCompleted(e.target.value)}
               />
             </div>

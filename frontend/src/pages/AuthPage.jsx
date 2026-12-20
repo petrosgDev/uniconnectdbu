@@ -6,6 +6,7 @@ import { useEventHub } from '../context/EventHubContext.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import PublicLayout from '../components/layout/PublicLayout.jsx';
 import Icon from '../components/common/Icon.jsx';
+import { validateEmail, validateText } from '../utils/validation.js';
 
 export default function AuthPage() {
   useDocumentTitle(
@@ -141,8 +142,8 @@ export default function AuthPage() {
     e.preventDefault();
     if (!pendingVerification) return;
     const code = verificationCode.trim();
-    if (code.length < 4) {
-      setError('Enter the verification code sent to your email.');
+    if (!/^\d{4,8}$/.test(code)) {
+      setError('Enter the numeric verification code sent to your email.');
       return;
     }
     setError('');
@@ -176,8 +177,9 @@ export default function AuthPage() {
     const cleanName = name.trim();
     const cleanDept = (dept || 'Computer Science').trim();
 
-    if (!cleanEmail || !cleanEmail.includes('@')) {
-      setError('Enter a valid email address.');
+    const emailErr = validateEmail(cleanEmail, { label: 'Email' });
+    if (emailErr) {
+      setError(emailErr);
       return;
     }
     if (cleanPassword.length < (clerkState.enabled ? 8 : 4)) {
@@ -188,9 +190,17 @@ export default function AuthPage() {
       );
       return;
     }
-    if (mode === 'register' && cleanName.length < 2) {
-      setError('Enter your full name or organization name.');
-      return;
+    if (mode === 'register') {
+      const nameErr = validateText(cleanName, { minLength: 2, maxLength: 120, label: 'Name' });
+      if (nameErr) {
+        setError(nameErr);
+        return;
+      }
+      const deptErr = validateText(cleanDept, { minLength: 2, maxLength: 120, label: 'Department' });
+      if (deptErr) {
+        setError(deptErr);
+        return;
+      }
     }
 
     setError('');

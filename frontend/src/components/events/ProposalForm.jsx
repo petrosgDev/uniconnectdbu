@@ -3,6 +3,7 @@ import EventHubData from '../../data/eventHubData.js';
 import { normalizeImagePath, uploadImage, validateEventForm } from '../../services/apiClient.js';
 import CustomSelect from '../common/CustomSelect.jsx';
 import Icon from '../common/Icon.jsx';
+import { preventInvalidNumberKey } from '../../utils/validation.js';
 import UploadThingEvidenceBox from '../organizer/UploadThingEvidenceBox.jsx';
 
 const REG_FIELD_PRESETS = [
@@ -349,10 +350,14 @@ export default function ProposalForm({
           <input
             id="evt-capacity"
             type="number"
+            min={5}
+            max={5000}
+            step={1}
             className="input mono"
             style={{ marginTop: '0.375rem' }}
             value={form.capacity ?? 120}
-            onChange={(e) => setForm((p) => ({ ...p, capacity: Number(e.target.value) }))}
+            onKeyDown={(e) => preventInvalidNumberKey(e)}
+            onChange={(e) => setForm((p) => ({ ...p, capacity: e.target.value === '' ? '' : Number(e.target.value) }))}
           />
           {errors.capacity ? (
             <p id="err-capacity" className="text-crimson" style={{ fontSize: '0.875rem', marginTop: '0.375rem' }}>
@@ -367,10 +372,14 @@ export default function ProposalForm({
           <input
             id="evt-price"
             type="number"
+            min={0}
+            max={50000}
+            step={1}
             className="input mono"
             style={{ marginTop: '0.375rem' }}
             value={form.priceEtb ?? 0}
-            onChange={(e) => setForm((p) => ({ ...p, priceEtb: Number(e.target.value) }))}
+            onKeyDown={(e) => preventInvalidNumberKey(e)}
+            onChange={(e) => setForm((p) => ({ ...p, priceEtb: e.target.value === '' ? '' : Number(e.target.value) }))}
           />
           {errors.priceEtb ? (
             <p id="err-priceEtb" className="text-crimson" style={{ fontSize: '0.875rem', marginTop: '0.375rem' }}>

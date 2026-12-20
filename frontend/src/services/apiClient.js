@@ -2,6 +2,7 @@
 import QRCode from 'qrcode';
 import EventHubData from '../data/eventHubData.js';
 import { UNIVERSITY_ORGANIZATION_GROUPS } from '../data/universityOrganizations.js';
+import { validateEmail, validateNumber } from '../utils/validation.js';
 
 const STORAGE_KEY = 'eventhub_dbu_vanilla_state_v2';
 const SEED_VERSION = 3;
@@ -727,8 +728,14 @@ export function validateEventForm(input) {
   if (!input.location || input.location.trim().length < 3) errors.location = 'Enter the specific building, hall, or room name.';
   if (!input.venueZone) errors.venueZone = 'Select a campus venue zone.';
   if (!input.organizer || input.organizer.trim().length < 2) errors.organizer = 'Enter the hosting club or department name.';
-  if (!Number.isFinite(Number(input.capacity)) || Number(input.capacity) < 5 || Number(input.capacity) > 5000) errors.capacity = 'Capacity must be between 5 and 5,000 seats.';
-  if (!Number.isFinite(Number(input.priceEtb)) || Number(input.priceEtb) < 0 || Number(input.priceEtb) > 50000) errors.priceEtb = 'Ticket price must be 0 (Free) or a valid ETB amount.';
+  const capErr = validateNumber(input.capacity, { min: 5, max: 5000, integer: true, label: 'Capacity' });
+  if (capErr) errors.capacity = capErr;
+  const priceErr = validateNumber(input.priceEtb, { min: 0, max: 50000, integer: true, label: 'Ticket price' });
+  if (priceErr) errors.priceEtb = priceErr;
+  if (input.organizerEmail) {
+    const emailErr = validateEmail(input.organizerEmail, { required: false, label: 'Organizer email' });
+    if (emailErr) errors.organizerEmail = emailErr;
+  }
   return { valid: Object.keys(errors).length === 0, errors };
 }
 

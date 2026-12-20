@@ -50,30 +50,75 @@ public class EventHubService {
         return eventRepository.findById(id);
     }
 
+    private static final java.util.regex.Pattern EMAIL_PATTERN =
+            java.util.regex.Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$");
+
+    private static boolean isValidEmail(String email) {
+        return email != null && email.length() <= 254 && EMAIL_PATTERN.matcher(email.trim()).matches();
+    }
+
     @Transactional
     public CampusEvent createEvent(CampusEvent input) {
+        if (input == null) {
+            throw new IllegalArgumentException("Event payload is required.");
+        }
+        String title = input.getTitle() == null ? "" : input.getTitle().trim();
+        if (title.length() < 4) {
+            throw new IllegalArgumentException("Event title must be at least 4 characters.");
+        }
+        String description = input.getDescription() == null ? "" : input.getDescription().trim();
+        if (description.length() < 16) {
+            throw new IllegalArgumentException("Event description must be at least 16 characters.");
+        }
+        String date = input.getDate() == null ? "" : input.getDate().trim();
+        if (!date.matches("^\\d{4}-\\d{2}-\\d{2}$")) {
+            throw new IllegalArgumentException("Event date must be in YYYY-MM-DD format.");
+        }
+        String time = input.getTime() == null ? "" : input.getTime().trim();
+        if (time.length() < 3) {
+            throw new IllegalArgumentException("Event time is required.");
+        }
+        String location = input.getLocation() == null ? "" : input.getLocation().trim();
+        if (location.length() < 3) {
+            throw new IllegalArgumentException("Event location must be at least 3 characters.");
+        }
+        String organizer = input.getOrganizer() == null ? "" : input.getOrganizer().trim();
+        if (organizer.length() < 2) {
+            throw new IllegalArgumentException("Organizer name must be at least 2 characters.");
+        }
+        if (input.getCapacity() < 5 || input.getCapacity() > 5000) {
+            throw new IllegalArgumentException("Capacity must be an integer between 5 and 5,000.");
+        }
+        if (input.getPriceEtb() < 0 || input.getPriceEtb() > 50000) {
+            throw new IllegalArgumentException("Ticket price cannot be negative and must be 50,000 ETB or less.");
+        }
+        String orgEmail = input.getOrganizerEmail() != null ? input.getOrganizerEmail().trim() : "organizer@dbu.edu.et";
+        if (!isValidEmail(orgEmail)) {
+            throw new IllegalArgumentException("Organizer email must be a valid email address.");
+        }
+
         CampusEvent evt = new CampusEvent();
         evt.setId(input.getId() != null && !input.getId().isBlank()
                 ? input.getId()
                 : "evt-custom-" + System.currentTimeMillis());
-        evt.setTitle(input.getTitle().trim());
+        evt.setTitle(title);
         evt.setCategory(input.getCategory());
-        evt.setDescription(input.getDescription().trim());
+        evt.setDescription(description);
         evt.setLongDescription(
                 input.getLongDescription() != null && !input.getLongDescription().isBlank()
                         ? input.getLongDescription().trim()
-                        : input.getDescription().trim());
-        evt.setDate(input.getDate());
-        evt.setTime(input.getTime().trim());
-        evt.setLocation(input.getLocation().trim());
+                        : description);
+        evt.setDate(date);
+        evt.setTime(time);
+        evt.setLocation(location);
         evt.setVenueZone(input.getVenueZone());
-        evt.setOrganizer(input.getOrganizer().trim());
-        evt.setOrganizerEmail(input.getOrganizerEmail() != null ? input.getOrganizerEmail() : "organizer@dbu.edu.et");
+        evt.setOrganizer(organizer);
+        evt.setOrganizerEmail(orgEmail);
         evt.setOrganizerDepartment(input.getOrganizerDepartment() != null ? input.getOrganizerDepartment() : "Debre Birhan University");
-        evt.setCapacity(Math.max(5, input.getCapacity()));
+        evt.setCapacity(input.getCapacity());
         evt.setRegisteredCount(0);
         evt.setAttendedCount(0);
-        evt.setPriceEtb(Math.max(0, input.getPriceEtb()));
+        evt.setPriceEtb(input.getPriceEtb());
         evt.setImage(input.getImage() != null && !input.getImage().isBlank()
                 ? input.getImage()
                 : "https://www.dbu.edu.et/img/blog/797672422_1423631766397218_6977182206037746167_n__981528.jpeg");
@@ -165,9 +210,19 @@ public class EventHubService {
     public Map<String, Object> registerForEvent(Map<String, String> req) {
         String eventId = req.get("eventId");
         String studentId = req.getOrDefault("studentId", "stu-dbu-001");
-        String studentName = req.getOrDefault("studentName", "Abebe Kebede");
-        String studentEmail = req.getOrDefault("studentEmail", "abebe.kebede@dbu.edu.et");
-        String studentDepartment = req.getOrDefault("studentDepartment", "Software Engineering");
+        String studentName = req.getOrDefault("studentName", "").trim();
+        String studentEmail = req.getOrDefault("studentEmail", "").trim();
+        String studentDepartment = req.getOrDefault("studentDepartment", "Software Engineering").trim();
+
+        if (eventId == null || eventId.isBlank()) {
+            return Map.of("ok", false, "message", "Event ID is required.");
+        }
+        if (studentName.length() < 2) {
+            return Map.of("ok", false, "message", "A valid student name is required.");
+        }
+        if (!isValidEmail(studentEmail)) {
+            return Map.of("ok", false, "message", "A valid email address is required to register.");
+        }
 
         Optional<CampusEvent> optEvent = eventRepository.findById(eventId);
         if (optEvent.isEmpty()) {

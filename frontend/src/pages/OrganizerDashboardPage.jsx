@@ -28,6 +28,7 @@ import AttendanceTrendChart from '../components/organizer/AttendanceTrendChart.j
 import UploadThingEvidenceBox from '../components/organizer/UploadThingEvidenceBox.jsx';
 import SocialPostCard from '../components/social/SocialPostCard.jsx';
 import CertificateStudioPanel from '../components/certificates/CertificateStudioPanel.jsx';
+import { preventInvalidNumberKey, validateEmail, validateNumber, validatePhone } from '../utils/validation.js';
 
 export const ORGANIZER_NAV_SECTIONS = [
   { section: 'overview', label: 'Event Studio', shortLabel: 'Studio', icon: 'LayoutDashboard' },
@@ -1059,6 +1060,13 @@ export default function OrganizerDashboardPage() {
                   style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.875rem' }}
                   onSubmit={(e) => {
                     e.preventDefault();
+                    const chairsErr = validateNumber(vrChairs, { min: 0, max: 5000, integer: true, label: 'Chairs needed' });
+                    const tablesErr = validateNumber(vrTables, { min: 0, max: 1000, integer: true, label: 'Tables needed' });
+                    if (chairsErr || tablesErr) {
+                      setStatusTone('error');
+                      setStatusFlash(chairsErr || tablesErr);
+                      return;
+                    }
                     submitVenueRequest({
                       eventId: activeEvt.id,
                       eventTitle: activeEvt.title,
@@ -1112,6 +1120,9 @@ export default function OrganizerDashboardPage() {
                         className="input mono"
                         value={vrChairs}
                         min={0}
+                        max={5000}
+                        step={1}
+                        onKeyDown={(e) => preventInvalidNumberKey(e)}
                         onChange={(e) => setVrChairs(e.target.value)}
                       />
                     </div>
@@ -1125,6 +1136,9 @@ export default function OrganizerDashboardPage() {
                         className="input mono"
                         value={vrTables}
                         min={0}
+                        max={1000}
+                        step={1}
+                        onKeyDown={(e) => preventInvalidNumberKey(e)}
                         onChange={(e) => setVrTables(e.target.value)}
                       />
                     </div>
@@ -1329,8 +1343,12 @@ export default function OrganizerDashboardPage() {
                         <input
                           id="cert-elig"
                           type="number"
+                          min={0}
+                          max={10000}
+                          step={1}
                           className="input mono"
                           value={certElig}
+                          onKeyDown={(e) => preventInvalidNumberKey(e)}
                           onChange={(e) => setCertElig(e.target.value)}
                         />
                       </div>
@@ -1341,8 +1359,12 @@ export default function OrganizerDashboardPage() {
                         <input
                           id="cert-att"
                           type="number"
+                          min={0}
+                          max={10000}
+                          step={1}
                           className="input mono"
                           value={certAtt}
+                          onKeyDown={(e) => preventInvalidNumberKey(e)}
                           onChange={(e) => setCertAtt(e.target.value)}
                         />
                       </div>
@@ -1418,6 +1440,8 @@ export default function OrganizerDashboardPage() {
                         value={customCertHours}
                         min={1}
                         max={100}
+                        step={1}
+                        onKeyDown={(e) => preventInvalidNumberKey(e)}
                         onChange={(e) => setCustomCertHours(e.target.value)}
                       />
                     </div>
@@ -1503,6 +1527,13 @@ export default function OrganizerDashboardPage() {
                   style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}
                   onSubmit={(e) => {
                     e.preventDefault();
+                    const attErr = validateNumber(repAtt, { min: 0, max: 10000, integer: true, label: 'Actual attendance' });
+                    const rateErr = validateNumber(repRating, { min: 1, max: 5, integer: false, label: 'Rating' });
+                    if (attErr || rateErr) {
+                      setStatusTone('error');
+                      setStatusFlash(attErr || rateErr);
+                      return;
+                    }
                     submitCompletionReport({
                       eventId: activeEvt.id,
                       attendedTotal: repAtt,
@@ -1529,6 +1560,9 @@ export default function OrganizerDashboardPage() {
                         className="input mono"
                         value={repAtt}
                         min={0}
+                        max={10000}
+                        step={1}
+                        onKeyDown={(e) => preventInvalidNumberKey(e)}
                         onChange={(e) => setRepAtt(e.target.value)}
                       />
                     </div>
@@ -1544,6 +1578,7 @@ export default function OrganizerDashboardPage() {
                         max="5"
                         className="input mono"
                         value={repRating}
+                        onKeyDown={(e) => preventInvalidNumberKey(e, { allowDecimal: true })}
                         onChange={(e) => setRepRating(e.target.value)}
                       />
                     </div>
@@ -2336,6 +2371,13 @@ export default function OrganizerDashboardPage() {
         style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}
         onSubmit={async (event) => {
           event.preventDefault();
+          const emailErr = validateEmail(onboardingForm.contactEmail, { required: false, label: 'Contact email' });
+          const phoneErr = validatePhone(onboardingForm.contactPhone, { required: false, label: 'Contact phone' });
+          if (emailErr || phoneErr) {
+            setStatusTone('error');
+            setStatusFlash(emailErr || phoneErr);
+            return;
+          }
           setSavingOnboardingProfile(true);
           setStatusFlash('');
           try {

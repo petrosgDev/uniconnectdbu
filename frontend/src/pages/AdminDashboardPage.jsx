@@ -12,6 +12,7 @@ import Icon from '../components/common/Icon.jsx';
 import { AdminStatusPill } from '../components/common/StatusBadge.jsx';
 import AdminBarChart from '../components/admin/AdminBarChart.jsx';
 import { downloadCertificatePdf } from '../components/certificates/certificateGenerator.js';
+import { preventInvalidNumberKey, validateNumber } from '../utils/validation.js';
 
 const ADMIN_NAV = [
   { section: 'overview', label: 'Overview', shortLabel: 'Home', icon: 'LayoutDashboard' },
@@ -919,6 +920,12 @@ export default function AdminDashboardPage() {
                 style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}
                 onSubmit={(e) => {
                   e.preventDefault();
+                  const capErr = validateNumber(avCap, { min: 10, max: 10000, integer: true, label: 'Venue capacity' });
+                  if (capErr) {
+                    setStatusTone('error');
+                    setStatusFlash(capErr);
+                    return;
+                  }
                   adminAddVenue({
                     name: avName,
                     zone: avZone,
@@ -953,8 +960,11 @@ export default function AdminDashboardPage() {
                     className="input mono"
                     placeholder="Capacity"
                     value={avCap}
+                    onKeyDown={(e) => preventInvalidNumberKey(e)}
                     onChange={(e) => setAvCap(e.target.value)}
                     min={10}
+                    max={10000}
+                    step={1}
                     required
                   />
                 </div>
