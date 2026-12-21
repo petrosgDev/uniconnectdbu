@@ -42,17 +42,71 @@ export function validateNumber(
   return '';
 }
 
+export function sanitizePhoneInput(value) {
+  const raw = String(value ?? '');
+  const hasLeadingPlus = raw.trimStart().startsWith('+');
+  const cleaned = raw.replace(/[^\d\s\-()]/g, '');
+  return hasLeadingPlus ? `+${cleaned.trimStart()}` : cleaned;
+}
+
 export function validatePhone(value, { required = false, label = 'Phone number' } = {}) {
   const clean = String(value ?? '').trim();
   if (!clean) {
     return required ? `${label} is required.` : '';
   }
-  if (!/^[+\d\s\-()]+$/.test(clean)) {
-    return `${label} may only contain digits, spaces, +, -, and parentheses.`;
+  if (!/^\+?[\d\s\-()]+$/.test(clean)) {
+    return `${label} may only contain digits, spaces, -, parentheses, and an optional leading +.`;
+  }
+  let balance = 0;
+  for (const ch of clean) {
+    if (ch === '(') balance += 1;
+    if (ch === ')') balance -= 1;
+    if (balance < 0) {
+      return `${label} has mismatched parentheses.`;
+    }
+  }
+  if (balance !== 0) {
+    return `${label} has mismatched parentheses.`;
   }
   const digits = clean.replace(/\D/g, '');
   if (digits.length < 7 || digits.length > 15) {
     return `${label} must contain between 7 and 15 digits.`;
+  }
+  if (clean.startsWith('+251') && digits.length !== 12) {
+    return `${label} starting with +251 must contain 9 digits after the country code (e.g., +251 91 234 5678).`;
+  }
+  return '';
+}
+
+export function validateUsername(value, { required = true, label = 'Username' } = {}) {
+  const clean = String(value ?? '').trim().replace(/^@/, '');
+  if (!clean) {
+    return required ? `${label} is required.` : '';
+  }
+  if (!/^[a-zA-Z0-9._]{3,30}$/.test(clean)) {
+    return `${label} must be 3–30 characters using letters, numbers, periods, or underscores.`;
+  }
+  return '';
+}
+
+export function validateStudentId(value, { required = false, label = 'Student ID' } = {}) {
+  const clean = String(value ?? '').trim();
+  if (!clean) {
+    return required ? `${label} is required.` : '';
+  }
+  if (!/^[a-zA-Z0-9/_-]{3,64}$/.test(clean)) {
+    return `${label} must be 3–64 characters using letters, numbers, /, -, or _.`;
+  }
+  return '';
+}
+
+export function validateSocialHandle(value, { required = false, label = 'Handle' } = {}) {
+  const clean = String(value ?? '').trim().replace(/^@/, '');
+  if (!clean) {
+    return required ? `${label} is required.` : '';
+  }
+  if (!/^[a-zA-Z0-9._-]{2,40}$/.test(clean)) {
+    return `${label} must be 2–40 characters using letters, numbers, periods, underscores, or hyphens.`;
   }
   return '';
 }

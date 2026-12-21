@@ -30,7 +30,16 @@ import UploadThingEvidenceBox from '../components/organizer/UploadThingEvidenceB
 import SocialPostCard from '../components/social/SocialPostCard.jsx';
 import CertificateStudioPanel from '../components/certificates/CertificateStudioPanel.jsx';
 import ConfirmModal from '../components/common/ConfirmModal.jsx';
-import { preventInvalidNumberKey, validateEmail, validateNumber, validatePhone } from '../utils/validation.js';
+import {
+  preventInvalidNumberKey,
+  sanitizePhoneInput,
+  validateEmail,
+  validateNumber,
+  validatePhone,
+  validateSocialHandle,
+  validateText,
+  validateUrl,
+} from '../utils/validation.js';
 
 export const ORGANIZER_NAV_SECTIONS = [
   { section: 'overview', label: 'Event Studio', shortLabel: 'Studio', icon: 'LayoutDashboard' },
@@ -2130,6 +2139,20 @@ export default function OrganizerDashboardPage() {
           style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}
           onSubmit={(e) => {
             e.preventDefault();
+            const err =
+              validateText(vpForm.organizationName, { minLength: 2, maxLength: 160, label: 'Organization name' }) ||
+              validateSocialHandle(vpForm.handle, { required: false, label: 'Public handle' }) ||
+              validateUrl(vpForm.website, { required: false, label: 'Website URL' }) ||
+              validateSocialHandle(vpForm.telegram, { required: false, label: 'Telegram handle' }) ||
+              validateSocialHandle(vpForm.instagram, { required: false, label: 'Instagram handle' }) ||
+              validateText(vpForm.college, { minLength: 2, maxLength: 200, label: 'College / Department' }) ||
+              validateText(vpForm.contactPerson, { minLength: 2, maxLength: 120, label: 'Lead contact name' }) ||
+              validatePhone(vpForm.contactPhone, { required: false, label: 'Contact phone' });
+            if (err) {
+              setStatusTone('error');
+              setStatusFlash(err);
+              return;
+            }
             saveVendorProfile(
               {
                 ...vpForm,
@@ -2301,9 +2324,13 @@ export default function OrganizerDashboardPage() {
               </label>
               <input
                 id="vp-phone"
+                type="tel"
+                inputMode="tel"
+                maxLength={25}
                 className="input"
                 value={vpForm.contactPhone}
-                onChange={(e) => setVpForm((p) => ({ ...p, contactPhone: e.target.value }))}
+                onChange={(e) => setVpForm((p) => ({ ...p, contactPhone: sanitizePhoneInput(e.target.value) }))}
+                placeholder="+251 91 234 5678"
               />
             </div>
           </div>
@@ -2336,6 +2363,20 @@ export default function OrganizerDashboardPage() {
               id="vp-verify-btn"
               className="btn btn-outline btn-sm"
               onClick={() => {
+                const err =
+                  validateText(vpForm.organizationName, { minLength: 2, maxLength: 160, label: 'Organization name' }) ||
+                  validateSocialHandle(vpForm.handle, { required: false, label: 'Public handle' }) ||
+                  validateUrl(vpForm.website, { required: false, label: 'Website URL' }) ||
+                  validateSocialHandle(vpForm.telegram, { required: false, label: 'Telegram handle' }) ||
+                  validateSocialHandle(vpForm.instagram, { required: false, label: 'Instagram handle' }) ||
+                  validateText(vpForm.college, { minLength: 2, maxLength: 200, label: 'College / Department' }) ||
+                  validateText(vpForm.contactPerson, { minLength: 2, maxLength: 120, label: 'Lead contact name' }) ||
+                  validatePhone(vpForm.contactPhone, { required: false, label: 'Contact phone' });
+                if (err) {
+                  setStatusTone('error');
+                  setStatusFlash(err);
+                  return;
+                }
                 saveVendorProfile(
                   {
                     ...vpForm,
@@ -2379,11 +2420,14 @@ export default function OrganizerDashboardPage() {
         style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}
         onSubmit={async (event) => {
           event.preventDefault();
-          const emailErr = validateEmail(onboardingForm.contactEmail, { required: false, label: 'Contact email' });
-          const phoneErr = validatePhone(onboardingForm.contactPhone, { required: false, label: 'Contact phone' });
-          if (emailErr || phoneErr) {
+          const err =
+            validateText(onboardingForm.organizationName, { minLength: 2, maxLength: 160, label: 'Organization name' }) ||
+            validateText(onboardingForm.organizationDescription, { minLength: 0, maxLength: 500, required: false, label: 'Description' }) ||
+            validateEmail(onboardingForm.contactEmail, { required: false, label: 'Contact email' }) ||
+            validatePhone(onboardingForm.contactPhone, { required: false, label: 'Contact phone' });
+          if (err) {
             setStatusTone('error');
-            setStatusFlash(emailErr || phoneErr);
+            setStatusFlash(err);
             return;
           }
           setSavingOnboardingProfile(true);
@@ -2448,7 +2492,15 @@ export default function OrganizerDashboardPage() {
           </label>
           <label>
             <span className="auth-field-label">Contact phone</span>
-            <input className="input" type="tel" value={onboardingForm.contactPhone} onChange={(event) => setOnboardingForm((form) => ({ ...form, contactPhone: event.target.value }))} />
+            <input
+              className="input"
+              type="tel"
+              inputMode="tel"
+              maxLength={25}
+              value={onboardingForm.contactPhone}
+              onChange={(event) => setOnboardingForm((form) => ({ ...form, contactPhone: sanitizePhoneInput(event.target.value) }))}
+              placeholder="+251 91 234 5678"
+            />
           </label>
           <label>
             <span className="auth-field-label">Account type</span>

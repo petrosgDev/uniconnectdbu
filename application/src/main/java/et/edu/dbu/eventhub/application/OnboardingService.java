@@ -85,9 +85,21 @@ public class OnboardingService {
         setString(input, "studentIdNumber", 64, user::setStudentIdNumber);
         setString(input, "avatarUrl", 3_000_000, user::setAvatarUrl);
 
+        if (input.containsKey("name") && (user.getName() == null || user.getName().length() < 2)) {
+            throw new ValidationException("Full name must be at least 2 characters.");
+        }
+        if (input.containsKey("phone") && user.getPhone() != null && !user.getPhone().isBlank()
+                && !ValidationSupport.isValidPhone(user.getPhone())) {
+            throw new ValidationException("Enter a valid phone number (7–15 digits, or +251 followed by 9 digits).");
+        }
+        if (input.containsKey("studentIdNumber") && user.getStudentIdNumber() != null && !user.getStudentIdNumber().isBlank()
+                && !ValidationSupport.isValidStudentId(user.getStudentIdNumber())) {
+            throw new ValidationException("Student ID must be 3–64 characters using letters, numbers, /, -, or _.");
+        }
+
         if (input.containsKey("username")) {
             String username = user.getUsername();
-            if (username == null || !username.matches("^[a-zA-Z0-9._]{3,30}$")) {
+            if (!ValidationSupport.isValidUsername(username)) {
                 throw new ValidationException("Username must be 3–30 characters using letters, numbers, periods, or underscores.");
             }
             boolean duplicate = userRepository.findByUsernameIgnoreCase(username)
@@ -113,6 +125,19 @@ public class OnboardingService {
         setString(input, "contactEmail", 254, user::setContactEmail);
         setString(input, "vendorSubtype", 40, user::setVendorSubtype);
         setStringList(input, "vendorServices", 50, user::setVendorServices);
+
+        if (input.containsKey("organizationName") && user.getOrganizationName() != null
+                && !user.getOrganizationName().isBlank() && user.getOrganizationName().length() < 2) {
+            throw new ValidationException("Organization name must be at least 2 characters.");
+        }
+        if (input.containsKey("contactPhone") && user.getContactPhone() != null && !user.getContactPhone().isBlank()
+                && !ValidationSupport.isValidPhone(user.getContactPhone())) {
+            throw new ValidationException("Enter a valid contact phone number (7–15 digits, or +251 followed by 9 digits).");
+        }
+        if (input.containsKey("contactEmail") && user.getContactEmail() != null && !user.getContactEmail().isBlank()
+                && !ValidationSupport.isValidEmail(user.getContactEmail())) {
+            throw new ValidationException("Enter a valid contact email address.");
+        }
     }
 
     private int computeProfileCompletion(UserAccount user) {

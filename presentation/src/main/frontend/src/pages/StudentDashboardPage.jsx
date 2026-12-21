@@ -33,6 +33,13 @@ import RegistrationModal from '../components/events/RegistrationModal.jsx';
 import PassInspectorModal from '../components/tickets/PassInspectorModal.jsx';
 import SocialPostCard from '../components/social/SocialPostCard.jsx';
 import { copyTextToClipboard, downloadQrCodeSvg } from '../components/tickets/passUtils.js';
+import {
+  sanitizePhoneInput,
+  validatePhone,
+  validateStudentId,
+  validateText,
+  validateUsername,
+} from '../utils/validation.js';
 
 export function buildStudentNav(activeKey, { unreadCount = 0, followingCount = 0, favoritesCount = 0 } = {}) {
   const homeActive = ['overview', 'registered', 'history', 'feedback', 'settings'].includes(activeKey);
@@ -1664,6 +1671,17 @@ export default function StudentDashboardPage() {
             onSubmit={async (e) => {
               e.preventDefault();
               setSavedMsg('');
+              const validationError =
+                validateText(profileForm.name, { minLength: 2, maxLength: 120, label: 'Full name' }) ||
+                validateUsername(profileForm.username, { required: true, label: 'Username' }) ||
+                validatePhone(profileForm.phone, { required: false, label: 'Phone number' }) ||
+                validateText(profileForm.department, { minLength: 2, maxLength: 200, label: 'Department' }) ||
+                validateStudentId(profileForm.studentIdNumber, { required: false, label: 'Student ID' });
+              if (validationError) {
+                setStatusTone('error');
+                setSavedMsg(validationError);
+                return;
+              }
               try {
                 const updated = await saveOnboardingProgress({
                 name: profileForm.name.trim() || user.name,
@@ -1719,7 +1737,15 @@ export default function StudentDashboardPage() {
                 </label>
                 <label>
                   <span className="auth-field-label">Phone Number</span>
-                  <input className="input" value={profileForm.phone} onChange={(e) => setProfileForm((p) => ({ ...p, phone: e.target.value }))} placeholder="+251 91 ..." />
+                  <input
+                    className="input"
+                    type="tel"
+                    inputMode="tel"
+                    maxLength={25}
+                    value={profileForm.phone}
+                    onChange={(e) => setProfileForm((p) => ({ ...p, phone: sanitizePhoneInput(e.target.value) }))}
+                    placeholder="+251 91 234 5678"
+                  />
                 </label>
                 <label>
                   <span className="auth-field-label">Gender</span>

@@ -14,6 +14,13 @@ import {
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import BrandMark from '../components/common/BrandMark.jsx';
 import Icon from '../components/common/Icon.jsx';
+import {
+  sanitizePhoneInput,
+  validateEmail,
+  validatePhone,
+  validateText,
+  validateUsername,
+} from '../utils/validation.js';
 import './onboarding.css';
 
 const STUDENT_STEPS = ['welcome', 'campus', 'year', 'interests', 'groups', 'profile', 'done'];
@@ -300,22 +307,25 @@ export default function OnboardingPage() {
     const step = steps[stepIndex];
     if (isOrganizer) {
       if (step === 'identity') {
-        if (draft.organizationName.trim().length < 2) return 'Enter your organization name.';
+        const orgErr = validateText(draft.organizationName, { minLength: 2, maxLength: 160, label: 'Organization name' });
+        if (orgErr) return orgErr;
         if (!draft.organizationCategory) return 'Pick a category.';
       }
       if (step === 'details') {
-        if (draft.organizationDescription.trim().length < 10) return 'Add a short intro (10+ characters).';
-        if (draft.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.contactEmail)) {
-          return 'Enter a valid email.';
-        }
+        const introErr = validateText(draft.organizationDescription, { minLength: 10, maxLength: 500, label: 'Short intro' });
+        if (introErr) return introErr;
+        const emailErr = validateEmail(draft.contactEmail, { required: false, label: 'Contact email' });
+        if (emailErr) return emailErr;
+        const phoneErr = validatePhone(draft.contactPhone, { required: false, label: 'Contact phone' });
+        if (phoneErr) return phoneErr;
       }
       return '';
     }
     if (step === 'profile') {
-      if (draft.name.trim().length < 2) return 'Enter your full name.';
-      if (!/^[a-zA-Z0-9._]{3,30}$/.test(draft.username)) {
-        return 'Username: 3–30 letters, numbers, . or _.';
-      }
+      const nameErr = validateText(draft.name, { minLength: 2, maxLength: 120, label: 'Full name' });
+      if (nameErr) return nameErr;
+      const usernameErr = validateUsername(draft.username, { required: true, label: 'Username' });
+      if (usernameErr) return usernameErr;
     }
     return '';
   }, [draft, isOrganizer, stepIndex, steps]);
@@ -911,9 +921,11 @@ export default function OnboardingPage() {
             <span>Phone</span>
             <input
               type="tel"
+              inputMode="tel"
+              maxLength={25}
               value={draft.contactPhone}
-              onChange={(e) => updateDraft('contactPhone', e.target.value)}
-              placeholder="+251 ..."
+              onChange={(e) => updateDraft('contactPhone', sanitizePhoneInput(e.target.value))}
+              placeholder="+251 91 234 5678"
             />
           </label>
         </div>

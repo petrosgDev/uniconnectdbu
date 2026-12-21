@@ -1,6 +1,7 @@
 package et.edu.dbu.eventhub.application.controllers;
 
 import et.edu.dbu.eventhub.application.AuthService;
+import et.edu.dbu.eventhub.application.ValidationSupport;
 import et.edu.dbu.eventhub.domain.UserAccount;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -62,7 +63,7 @@ public class AuthController {
     public ResponseEntity<Map<String, Object>> login(@RequestBody Map<String, String> credentials) {
         String email = credentials.getOrDefault("email", "").trim();
         String password = credentials.getOrDefault("password", "");
-        if (!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$") || password.isBlank()) {
+        if (!ValidationSupport.isValidEmail(email) || password.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of(
                     "ok", false,
                     "message", "A valid email and password are required."
@@ -87,7 +88,7 @@ public class AuthController {
         String password = payload.getOrDefault("password", "");
         String department = payload.getOrDefault("department", "Computer Science");
         String role = payload.getOrDefault("role", "student");
-        if (name.length() < 2 || !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$") || password.length() < 4) {
+        if (name.length() < 2 || !ValidationSupport.isValidEmail(email) || password.length() < 4) {
             return ResponseEntity.badRequest().body(Map.of(
                     "ok", false,
                     "message", "Provide a valid name, email address, and minimum 4-character password."
