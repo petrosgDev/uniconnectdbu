@@ -1,64 +1,88 @@
 # UniConnect DBU — Debre Birhan University Campus Event Platform
 
-UniConnect DBU is split into two independent folders:
-- `frontend/` — **React + Vite** frontend (deployable to Vercel / Netlify)
-- `backend/` — Self-contained multi-module **Spring Boot 3** (Java 17) Clean Architecture backend with `Dockerfile`, `render.yaml`, `Procfile`, and SQL schema (deployable to Render / Railway / Fly.io / Docker)
+Multi-module **Spring Boot 3** (Java 17+) Clean Architecture project with an integrated React + Vite UI bundled inside the `presentation` layer.
 
-## Project Structure
+## Clean Architecture Structure
 
 ```text
 .
-├── backend/                    # Independent Spring Boot 3 API (Root Directory for Render/Docker)
-│   ├── application/            # Spring Boot entry point, REST controllers & use-case services
-│   ├── database/               # PostgreSQL / H2 database DDL schema (schema.sql)
-│   ├── domain/                 # Core JPA entities & repository interfaces
-│   ├── infrastructure/         # Neon DB, Clerk auth, UploadThing, PDF/QR & CORS config
-│   ├── .dockerignore
-│   ├── .env.example
-│   ├── .gitignore
-│   ├── Dockerfile
-│   ├── pom.xml                 # Multi-module Maven parent POM
-│   ├── Procfile
-│   ├── README.md
-│   └── render.yaml
-├── frontend/                   # React + Vite frontend
-│   ├── index.html
-│   ├── public/images/          # All consolidated frontend images
-│   └── src/
+├── domain/                 # Core domain entities, domain exceptions, and repository port interfaces
+│   ├── src/
+│   └── pom.xml
+├── application/            # Use-case services and outbound ports (depends only on domain)
+│   ├── src/
+│   └── pom.xml
+├── infrastructure/         # JPA persistence adapters, Neon DB config, Clerk auth, UploadThing, PDF/QR & seeder
+│   ├── src/
+│   └── pom.xml
+├── presentation/           # Spring Boot entry point, REST controllers, exception advice, CORS & React UI
+│   ├── src/main/java/
+│   ├── src/main/resources/
+│   ├── src/main/frontend/  # React + Vite SPA source (served from classpath:/static when built)
+│   └── pom.xml
+├── database/
+│   └── schema.sql          # PostgreSQL / Neon & H2 DDL schema
 ├── .gitattributes
 ├── .gitignore
-├── render.yaml                 # Monorepo Render Blueprint (rootDir: backend)
-└── README.md
+├── Dockerfile
+├── pom.xml                 # Multi-module Maven parent POM
+├── Procfile
+├── README.md
+└── render.yaml
 ```
 
-## Running Independently
+### Dependency Direction
 
-### 1. Frontend (`frontend/`)
-```bash
-cd frontend
-npm install
-npm run dev
+```text
+presentation ──(compile)──▶ application ──(compile)──▶ domain
+presentation ──(compile)──▶ domain
+presentation ──(runtime)──▶ infrastructure ──(compile)──▶ application & domain
 ```
 
-### 2. Backend (`backend/`)
+- `domain` has zero dependencies on outer layers or Spring Web/Data frameworks.
+- `application` depends solely on `domain`.
+- `infrastructure` implements `domain` repository ports and `application` outbound ports.
+- `presentation` depends on `application` and `domain` at compile time, and wires `infrastructure` at runtime only.
+
+## Running Locally
+
 Requires **Java 17+** and **Apache Maven 3.9+**.
 
-1. Copy `backend/.env.example` to `backend/.env` and fill in `DATABASE_URL` (Neon PostgreSQL), `UPLOADTHING_TOKEN`, `CLERK_PUBLISHABLE_KEY`, and `CLERK_SECRET_KEY`.
-2. Build and run:
+1. Copy `.env.example` to `.env` and fill in `DATABASE_URL` (Neon PostgreSQL; falls back to in-memory H2 if unset), `UPLOADTHING_TOKEN`, `CLERK_PUBLISHABLE_KEY`, and `CLERK_SECRET_KEY`.
+2. Build and test all modules:
 
 ```bash
-cd backend
-mvn clean package -DskipTests
-mvn -pl application spring-boot:run
+mvn clean test
+mvn clean package
+```
+
+3. Run the Spring Boot presentation server:
+
+```bash
+mvn -pl presentation spring-boot:run
 ```
 
 API health check: `http://localhost:8080/api/health`.
 
-See [backend/README.md](backend/README.md) for deployment instructions (Render, Railway, Docker).
+### Frontend Development (Optional)
+If running Vite in hot-reload mode alongside the Java API on port `8080`:
 
-## Member onboarding
+```bash
+cd presentation/src/main/frontend
+npm install
+npm run dev
+```
 
-Authenticated members can load and save onboarding progress through `GET /api/onboarding` and `PATCH /api/onboarding`. The API persists profile details, academic information, interests, event and post preferences, followed DBU organizations, notification preferences, and completion state with the account. Student and organizer fields are allowlisted by role; account role and organizer approval status remain server-managed.
+To bundle the static SPA into `presentation/src/main/resources/static/` for standalone JAR execution:
 
-The Spring Boot API stores onboarding data with the JPA user account and preference collections. The standalone Node server exposes the same onboarding routes using its existing in-memory account store; use the Spring Boot backend when data must survive a server restart.
-# uniconnectdbu
+```bash
+cd presentation/src/main/frontend
+npm run build
+```
+
+## Docker Deployment
+
+```bash
+docker build -t uniconnect-dbu .
+docker run -p 8080:8080 --env-file .env uniconnect-dbu
+```

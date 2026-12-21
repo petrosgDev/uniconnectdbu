@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+!.env.example
+**/target
+presentation/src/main/frontend/node_modules
+presentation/src/main/frontend/dist
+presentation/src/main/resources/static
+*.log
+.DS_Store

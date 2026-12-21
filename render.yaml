@@ -2,7 +2,6 @@ services:
   - type: web
     name: eventhub-dbu
     runtime: docker
-    rootDir: backend
     plan: free
     healthCheckPath: /api/health
     envVars:
