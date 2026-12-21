@@ -21,9 +21,12 @@ export default function DashboardLayout({
   const navigate = useNavigate();
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [navQuery, setNavQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
   const desktopClerkRef = useRef(null);
   const mobileClerkRef = useRef(null);
   const topbarClerkRef = useRef(null);
+  const searchInputRef = useRef(null);
 
   const user = currentUser || { name: 'DBU User', email: '', role: 'student' };
   const resolvedPortalIcon =
@@ -53,6 +56,14 @@ export default function DashboardLayout({
   const initials = getUserInitials(user.name);
   const displayEmail = user.email || `${portalArea}@dbu.edu.et`;
 
+  const trimmedQuery = navQuery.trim().toLowerCase();
+  const filteredNavItems = trimmedQuery
+    ? navItems.filter((item) => {
+        const hay = `${item.label || ''} ${item.shortLabel || ''}`.toLowerCase();
+        return hay.includes(trimmedQuery);
+      })
+    : navItems;
+
   useEffect(() => {
     if (clerkState.enabled && clerkState.user) {
       if (desktopClerkRef.current) mountUserButton(desktopClerkRef.current);
@@ -61,9 +72,32 @@ export default function DashboardLayout({
     }
   }, [clerkState.enabled, clerkState.user]);
 
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        if (searchInputRef.current && window.innerWidth >= 1024) {
+          e.preventDefault();
+          searchInputRef.current.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const handleNavClick = (item, closeDrawer = false) => {
     if (closeDrawer) setMobileOpen(false);
     if (item.section && onSectionChange) {
+      onSectionChange(item.section);
+    }
+  };
+
+  const handleQuickJump = (item) => {
+    setNavQuery('');
+    setSearchFocused(false);
+    if (item.href) {
+      navigate(item.href);
+    } else if (item.section && onSectionChange) {
       onSectionChange(item.section);
     }
   };
@@ -96,7 +130,7 @@ export default function DashboardLayout({
         <div className="dash-nav-group">
           <p className="dash-nav-label">
             <span className="dash-nav-label-icon" aria-hidden="true">
-              <Icon name={resolvedPortalIcon} size={14} />
+              <Icon name={resolvedPortalIcon} size={13} />
             </span>
             <span>{portalTitle}</span>
           </p>
@@ -113,7 +147,7 @@ export default function DashboardLayout({
               const content = (
                 <>
                   <span className="dash-nav-item-main">
-                    <Icon name={item.icon} size={17} />
+                    <Icon name={item.icon} size={18} />
                     <span>{item.label}</span>
                   </span>
                   {rightMeta}
@@ -200,6 +234,53 @@ export default function DashboardLayout({
                 <Icon name="SquareMenu" size={20} />
               </button>
               <span className="dash-mobile-portal-title">{portalTitle}</span>
+
+              <div className="dash-quick-search">
+                <span className="dash-quick-search-ico" aria-hidden="true">
+                  <Icon name="Search" size={16} />
+                </span>
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={navQuery}
+                  onChange={(e) => setNavQuery(e.target.value)}
+                  onFocus={() => setSearchFocused(true)}
+                  onBlur={() => setTimeout(() => setSearchFocused(false), 160)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setNavQuery('');
+                      setSearchFocused(false);
+                      searchInputRef.current?.blur();
+                    } else if (e.key === 'Enter' && filteredNavItems.length > 0) {
+                      e.preventDefault();
+                      handleQuickJump(filteredNavItems[0]);
+                      searchInputRef.current?.blur();
+                    }
+                  }}
+                  placeholder={`Jump to section in ${portalTitle}`}
+                  aria-label="Jump to dashboard section"
+                  className="dash-quick-search-input"
+                />
+                <kbd className="dash-quick-search-kbd" aria-hidden="true">⌘K</kbd>
+                {searchFocused && filteredNavItems.length > 0 && trimmedQuery ? (
+                  <div className="dash-quick-search-menu" role="listbox" aria-label="Matching sections">
+                    {filteredNavItems.slice(0, 6).map((item) => (
+                      <button
+                        key={item.section || item.label}
+                        type="button"
+                        className="dash-quick-search-item"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          handleQuickJump(item);
+                        }}
+                      >
+                        <Icon name={item.icon} size={15} />
+                        <span>{item.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
             </div>
 
             <div className="dash-topbar-right">
@@ -209,7 +290,7 @@ export default function DashboardLayout({
                 aria-label={`Notifications${portalArea === 'student' && computedUnread > 0 ? ` (${computedUnread} unread)` : ''}`}
                 title="Notifications"
               >
-                <Icon name="Bell" size={16} />
+                <Icon name="Bell" size={17} />
                 {portalArea === 'student' && computedUnread > 0 ? (
                   <span className="dash-bell-count">{computedUnread}</span>
                 ) : null}
@@ -225,6 +306,10 @@ export default function DashboardLayout({
                   onClick={() => handleOpenProfile(false)}
                 >
                   <span className="mob-top-avatar">{initials}</span>
+                  <span className="dash-top-profile-meta">
+                    <span className="dash-top-profile-name">{user.name}</span>
+                    <span className="dash-top-profile-email">{displayEmail}</span>
+                  </span>
                 </button>
               )}
               {headerAction}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import EventHubData from '../data/eventHubData.js';
+import { EventHubData } from '../services/catalogStore.js';
 import ConfirmModal from '../components/common/ConfirmModal.jsx';
 import { ROUTES } from '../config/routes.js';
 import {
@@ -19,10 +19,11 @@ import {
   verifyCertificateCode,
 } from '../services/apiClient.js';
 import { useEventHub } from '../context/EventHubContext.jsx';
-import { UNIVERSITY_ORGANIZATION_GROUPS } from '../data/universityOrganizations.js';
+import { UNIVERSITY_ORGANIZATION_GROUPS } from '../services/catalogStore.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import DashboardLayout from '../components/layout/DashboardLayout.jsx';
 import KpiCard from '../components/common/KpiCard.jsx';
+import ProfileSetupBanner from '../components/common/ProfileSetupBanner.jsx';
 import CustomSelect from '../components/common/CustomSelect.jsx';
 import Icon from '../components/common/Icon.jsx';
 import Modal from '../components/common/Modal.jsx';
@@ -547,53 +548,17 @@ export default function StudentDashboardPage() {
             </div>
           ) : null}
 
+          {kpiBlock}
+
           {(!user.onboardingCompleted || Number(user.profileCompletion || 0) < 100) ? (
-            <div
-              className="card-surface"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '1rem',
-                padding: '1rem 1.15rem',
-                border: '1px solid var(--hairline)',
-                borderRadius: 'var(--radius-lg)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', minWidth: 0 }}>
-                <span
-                  aria-hidden="true"
-                  style={{
-                    width: '2.5rem',
-                    height: '2.5rem',
-                    display: 'grid',
-                    placeItems: 'center',
-                    flex: '0 0 auto',
-                    borderRadius: '0.7rem',
-                    background: 'rgba(var(--accent-rgb), 0.1)',
-                    color: 'var(--gold)',
-                  }}
-                >
-                  <Icon name="UserCheck" size={18} />
-                </span>
-                <div>
-                  <p style={{ fontWeight: 700, fontSize: '0.9rem' }}>Finish personalizing your profile</p>
-                  <p className="text-muted" style={{ marginTop: '0.15rem', fontSize: '0.78rem' }}>
-                    {Number(user.profileCompletion || 0)}% complete · Your campus feed gets better with a few details.
-                  </p>
-                </div>
-              </div>
-              <Link
-                to={user.onboardingCompleted ? `${ROUTES.onboarding}?edit=1` : ROUTES.onboarding}
-                className="btn btn-outline btn-sm"
-                style={{ flex: '0 0 auto' }}
-              >
-                Continue setup <Icon name="ArrowRight" size={14} />
-              </Link>
-            </div>
+            <ProfileSetupBanner
+              iconName="UserCheck"
+              title="Finish personalizing your profile"
+              subtitle="Your campus feed gets better with a few details."
+              to={user.onboardingCompleted ? `${ROUTES.onboarding}?edit=1` : ROUTES.onboarding}
+            />
           ) : null}
 
-          {kpiBlock}
           {subTabsBlock}
 
           <div className="split-12">

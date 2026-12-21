@@ -1,7 +1,6 @@
 /* EventHub DBU — Client Store & API Helpers */
 import QRCode from 'qrcode';
-import EventHubData from '../data/eventHubData.js';
-import { UNIVERSITY_ORGANIZATION_GROUPS } from '../data/universityOrganizations.js';
+import { EventHubData, UNIVERSITY_ORGANIZATION_GROUPS, getBootstrapSnapshot } from './catalogStore.js';
 import { validateEmail, validateNumber } from '../utils/validation.js';
 
 const STORAGE_KEY = 'eventhub_dbu_vanilla_state_v2';
@@ -134,36 +133,39 @@ export function escapeHtml(str) {
 }
 
 export function defaultState() {
+  const snap = getBootstrapSnapshot();
+  const remoteState = (snap && snap.state) || {};
   return {
     seedVersion: SEED_VERSION,
-    events: JSON.parse(JSON.stringify(EventHubData.SAMPLE_EVENTS || [])).map(applyOfficialSampleImage),
-    tickets: [],
-    certificates: [],
-    organizerApplications: JSON.parse(JSON.stringify(EventHubData.INITIAL_ORGANIZER_APPLICATIONS || [])),
-    governanceLogs: [],
-    vendorProfile: {},
-    vendorProfilesByKey: {},
+    events: JSON.parse(JSON.stringify((snap && snap.events) || EventHubData.SAMPLE_EVENTS || [])).map(applyOfficialSampleImage),
+    tickets: JSON.parse(JSON.stringify((snap && snap.tickets) || [])),
+    certificates: JSON.parse(JSON.stringify((snap && snap.certificates) || [])),
+    organizerApplications: JSON.parse(JSON.stringify((snap && snap.organizerApplications) || EventHubData.INITIAL_ORGANIZER_APPLICATIONS || [])),
+    governanceLogs: JSON.parse(JSON.stringify((snap && snap.governanceLogs) || [])),
+    vendorProfile: remoteState.vendorProfile || {},
+    vendorProfilesByKey: remoteState.vendorProfilesByKey || {},
     followedVendors: [],
-    vendorFollowerRecords: JSON.parse(JSON.stringify(EventHubData.INITIAL_VENDOR_FOLLOWERS || [])),
-    vendorPosts: JSON.parse(JSON.stringify(EventHubData.INITIAL_VENDOR_POSTS || [])),
-    postComments: JSON.parse(JSON.stringify(EventHubData.INITIAL_POST_COMMENTS || [])),
+    vendorFollowerRecords: remoteState.vendorFollowerRecords || JSON.parse(JSON.stringify(EventHubData.INITIAL_VENDOR_FOLLOWERS || [])),
+    vendorPosts: remoteState.vendorPosts || JSON.parse(JSON.stringify(EventHubData.INITIAL_VENDOR_POSTS || [])),
+    postComments: remoteState.postComments || JSON.parse(JSON.stringify(EventHubData.INITIAL_POST_COMMENTS || [])),
     likedPostIds: [],
-    venueRequests: [],
-    vendorAnnouncements: [],
-    vendorCertRequests: [],
-    completionReports: [],
-    studentNotifications: [],
-    studentFeedback: JSON.parse(JSON.stringify(EventHubData.INITIAL_STUDENT_FEEDBACK || [])),
+    venueRequests: remoteState.venueRequests || [],
+    vendorAnnouncements: remoteState.vendorAnnouncements || [],
+    vendorCertRequests: remoteState.vendorCertRequests || [],
+    completionReports: remoteState.completionReports || [],
+    studentNotifications: remoteState.studentNotifications || [],
+    studentFeedback: remoteState.studentFeedback || JSON.parse(JSON.stringify(EventHubData.INITIAL_STUDENT_FEEDBACK || [])),
     studentWaitlist: [],
-    adminVenues: JSON.parse(JSON.stringify(EventHubData.INITIAL_ADMIN_VENUES || [])),
-    adminResources: JSON.parse(JSON.stringify(EventHubData.INITIAL_ADMIN_RESOURCES || [])),
-    universityAnnouncements: [],
-    complaints: [],
-    systemSettings: JSON.parse(JSON.stringify(EventHubData.INITIAL_SYSTEM_SETTINGS || {})),
-    vendorStatusByEmail: {
-      'sara.mohammed@dbu.edu.et': 'verified',
+    adminVenues: remoteState.adminVenues || JSON.parse(JSON.stringify(EventHubData.INITIAL_ADMIN_VENUES || [])),
+    adminResources: remoteState.adminResources || JSON.parse(JSON.stringify(EventHubData.INITIAL_ADMIN_RESOURCES || [])),
+    universityAnnouncements: remoteState.universityAnnouncements || [],
+    complaints: remoteState.complaints || [],
+    systemSettings: remoteState.systemSettings || JSON.parse(JSON.stringify(EventHubData.INITIAL_SYSTEM_SETTINGS || {})),
+    vendorStatusByEmail: remoteState.vendorStatusByEmail || {
+      'fikir@dbu.edu.et': 'verified',
     },
-    studentStatusByEmail: {},
+    studentStatusByEmail: remoteState.studentStatusByEmail || {},
+    platformStats: (snap && snap.stats) || null,
     currentUser: null,
     isAuthenticated: false,
     scanLogs: [],
@@ -291,13 +293,53 @@ export function loadLocalState() {
   }
 }
 
-export function saveLocalState(state) {
+let pendingStateSyncTimer = null;
+const PERSISTED_STATE_KEYS = [
+  'vendorProfile',
+  'vendorProfilesByKey',
+  'vendorFollowerRecords',
+  'vendorPosts',
+  'postComments',
+  'venueRequests',
+  'vendorAnnouncements',
+  'vendorCertRequests',
+  'completionReports',
+  'studentNotifications',
+  'studentFeedback',
+  'adminVenues',
+  'adminResources',
+  'universityAnnouncements',
+  'complaints',
+  'systemSettings',
+  'vendorStatusByEmail',
+  'studentStatusByEmail',
+];
+
+function scheduleRemoteStateSync(state) {
+  if (!API_BASE || backendAvailable === false || isBackendInCooldown()) return;
+  if (pendingStateSyncTimer) clearTimeout(pendingStateSyncTimer);
+  pendingStateSyncTimer = setTimeout(() => {
+    const payload = {};
+    PERSISTED_STATE_KEYS.forEach((key) => {
+      if (state[key] !== undefined) payload[key] = state[key];
+    });
+    tryBackend('/state', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }).catch(() => {});
+  }, 250);
+}
+
+export function saveLocalState(state, options = {}) {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
   } catch (_) {
     // Ignore restricted storage
+  }
+  if (!options.skipRemoteSync) {
+    scheduleRemoteStateSync(state);
   }
 }
 
@@ -871,23 +913,53 @@ export function computeDashboardMetrics(state) {
 
 export async function syncFromBackend() {
   const state = loadLocalState();
+  const bootstrap = await tryBackend('/bootstrap');
+  if (bootstrap && bootstrap.ok && Array.isArray(bootstrap.events)) {
+    state.events = bootstrap.events
+      .map(applyOfficialSampleImage)
+      .map(applySampleRegistrationDefaults)
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    if (Array.isArray(bootstrap.tickets)) state.tickets = bootstrap.tickets;
+    if (Array.isArray(bootstrap.certificates)) state.certificates = bootstrap.certificates;
+    if (Array.isArray(bootstrap.organizerApplications)) state.organizerApplications = bootstrap.organizerApplications;
+    if (Array.isArray(bootstrap.governanceLogs)) state.governanceLogs = bootstrap.governanceLogs;
+    if (bootstrap.stats && typeof bootstrap.stats === 'object') state.platformStats = bootstrap.stats;
+    if (bootstrap.state && typeof bootstrap.state === 'object') {
+      PERSISTED_STATE_KEYS.forEach((key) => {
+        if (bootstrap.state[key] !== undefined) {
+          state[key] = bootstrap.state[key];
+        }
+      });
+    }
+    saveLocalState(state, { skipRemoteSync: true });
+    return state;
+  }
+
   const remoteEvents = await tryBackend('/events');
   if (Array.isArray(remoteEvents)) {
     state.events = remoteEvents
       .map(applyOfficialSampleImage)
       .map(applySampleRegistrationDefaults)
       .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-    const [remoteTickets, remoteCerts, remoteApps, remoteLogs] = await Promise.all([
+    const [remoteTickets, remoteCerts, remoteApps, remoteLogs, remoteState] = await Promise.all([
       tryBackend('/tickets'),
       tryBackend('/certificates'),
       tryBackend('/admin/applications'),
       tryBackend('/admin/logs'),
+      tryBackend('/state'),
     ]);
     if (Array.isArray(remoteTickets)) state.tickets = remoteTickets;
     if (Array.isArray(remoteCerts)) state.certificates = remoteCerts;
     if (Array.isArray(remoteApps)) state.organizerApplications = remoteApps;
     if (Array.isArray(remoteLogs)) state.governanceLogs = remoteLogs;
-    saveLocalState(state);
+    if (remoteState && typeof remoteState === 'object') {
+      PERSISTED_STATE_KEYS.forEach((key) => {
+        if (remoteState[key] !== undefined) {
+          state[key] = remoteState[key];
+        }
+      });
+    }
+    saveLocalState(state, { skipRemoteSync: true });
   }
   return state;
 }

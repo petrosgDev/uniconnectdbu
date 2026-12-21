@@ -176,10 +176,10 @@ export default function CertificateStudioPanel({
   };
 
   const sampleParticipant = eligibility.participants[0] || {
-    fullName: 'Abebe Kebede',
+    fullName: 'Peter',
     universityId: 'DBU/1408/16',
     department: 'Computer Science',
-    email: 'abebe.kebede@dbu.edu.et',
+    email: 'peter@dbu.edu.et',
     ticketId: 'DBU-2026-4819',
   };
 

@@ -560,7 +560,7 @@ export default function AuthPage() {
                     : 'Create your UniConnect DBU account'}
                 </p>
 
-                {!clerkState.enabled ? (
+                {!clerkState.enabled && mode === 'register' ? (
                   <div className="auth-role-grid" style={{ marginTop: '1.25rem' }}>
                     <button
                       type="button"
@@ -659,6 +659,11 @@ export default function AuthPage() {
                     </button>
                   </div>
 
+                  {notice ? (
+                    <p role="status" className="status-box" style={{ marginTop: 0 }}>
+                      {notice}
+                    </p>
+                  ) : null}
                   {error ? (
                     <p role="alert" className="status-box error" style={{ marginTop: 0 }}>
                       {error}

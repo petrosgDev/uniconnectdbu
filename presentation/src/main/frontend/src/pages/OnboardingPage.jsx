@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { BRAND_LOGO_SRC, ROUTES, routeForRole } from '../config/routes.js';
 import { useEventHub } from '../context/EventHubContext.jsx';
-import EventHubData from '../data/eventHubData.js';
-import { UNIVERSITY_ORGANIZATION_GROUPS } from '../data/universityOrganizations.js';
+import { EventHubData } from '../services/catalogStore.js';
+import { UNIVERSITY_ORGANIZATION_GROUPS } from '../services/catalogStore.js';
 import {
   getAllVendorProfiles,
   getUserInitials,

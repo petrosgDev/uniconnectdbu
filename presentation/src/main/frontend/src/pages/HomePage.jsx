@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import EventHubData from '../data/eventHubData.js';
+import { EventHubData } from '../services/catalogStore.js';
 import { ROUTES } from '../config/routes.js';
 import {
   filterAndSortEvents,
@@ -268,23 +268,51 @@ export default function HomePage() {
   );
 
   const dynamicStats = useMemo(() => {
-    const regTotal = approvedEvents.reduce((sum, e) => sum + (Number(e.registeredCount) || 0), 0);
-    const studentsCount = regTotal > 0 ? regTotal : 1240;
-    const eventsCount = approvedEvents.length > 0 ? approvedEvents.length : 16;
-    const organizersCount = getAllVendorProfiles(state).length || 24;
+    const dbStats = state.platformStats || {};
+    const hostedEvents = (state.events || []).filter(
+      (e) => e.status === 'approved' || e.status === 'completed'
+    );
+    const activeTicketEmails = new Set(
+      (state.tickets || [])
+        .filter((t) => t.status !== 'cancelled' && t.studentEmail)
+        .map((t) => String(t.studentEmail).trim().toLowerCase())
+    );
+    const studentsCount =
+      typeof dbStats.studentsCount === 'number' ? dbStats.studentsCount : activeTicketEmails.size;
+    const eventsCount =
+      typeof dbStats.eventsHostedCount === 'number' ? dbStats.eventsHostedCount : hostedEvents.length;
+    const organizerSet = new Set(
+      hostedEvents
+        .map((e) => String(e.organizer || '').trim().toLowerCase())
+        .filter(Boolean)
+    );
+    const organizersCount =
+      typeof dbStats.organizersCount === 'number' ? dbStats.organizersCount : organizerSet.size;
     const feedbacks = Array.isArray(state.studentFeedback) ? state.studentFeedback : [];
-    const avgRating = feedbacks.length
-      ? feedbacks.reduce((sum, f) => sum + (Number(f.rating) || 5), 0) / feedbacks.length
-      : 4.9;
-    const satisfactionPct = Math.min(100, Math.max(0, Math.round((avgRating / 5) * 100)));
+    const satisfactionPct = feedbacks.length
+      ? Math.min(
+          100,
+          Math.max(
+            0,
+            Math.round(
+              (feedbacks.reduce((sum, f) => sum + (Number(f.rating) || 0), 0) /
+                feedbacks.length /
+                5) *
+                100
+            )
+          )
+        )
+      : typeof dbStats.satisfactionPct === 'number'
+        ? dbStats.satisfactionPct
+        : 0;
 
     return [
-      { label: 'Students', target: studentsCount, suffix: '+' },
-      { label: 'Events Hosted', target: eventsCount, suffix: '+' },
-      { label: 'Organizers', target: organizersCount, suffix: '+' },
+      { label: 'Students', target: studentsCount, suffix: '' },
+      { label: 'Events Hosted', target: eventsCount, suffix: '' },
+      { label: 'Organizers', target: organizersCount, suffix: '' },
       { label: 'Satisfaction', target: satisfactionPct, suffix: '%' },
     ];
-  }, [approvedEvents, state]);
+  }, [state]);
 
   return (
     <PublicLayout activeKey="home" mainId="landing-unicef">

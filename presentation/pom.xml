@@ -12,50 +12,12 @@
 
     <artifactId>uniconnect-presentation</artifactId>
     <name>UniConnect DBU Presentation</name>
-    <description>Presentation layer: Spring Boot entry point, REST controllers, exception advice, and bundled web UI</description>
+    <description>UI-only presentation layer: React + Vite frontend bundle and client-side SPA view routing</description>
 
     <dependencies>
-        <dependency>
-            <groupId>et.edu.dbu</groupId>
-            <artifactId>uniconnect-domain</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>et.edu.dbu</groupId>
-            <artifactId>uniconnect-application</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <!-- Infrastructure is runtime-only so presentation cannot bypass application ports at compile time -->
-        <dependency>
-            <groupId>et.edu.dbu</groupId>
-            <artifactId>uniconnect-infrastructure</artifactId>
-            <version>${project.version}</version>
-            <scope>runtime</scope>
-        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-validation</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
-        </dependency>
     </dependencies>
-
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-                <configuration>
-                    <mainClass>et.edu.dbu.eventhub.presentation.UniConnectApplication</mainClass>
-                </configuration>
-            </plugin>
-        </plugins>
-    </build>
 </project>

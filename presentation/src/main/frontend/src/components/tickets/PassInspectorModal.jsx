@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import EventHubData from '../../data/eventHubData.js';
+import { EventHubData } from '../../services/catalogStore.js';
 import { formatEventDate } from '../../services/apiClient.js';
 import { useEventHub } from '../../context/EventHubContext.jsx';
 import Icon from '../common/Icon.jsx';

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import EventHubData from '../data/eventHubData.js';
+import { EventHubData } from '../services/catalogStore.js';
 import { ROUTES } from '../config/routes.js';
 import { getActiveVendorProfile } from '../services/apiClient.js';
 import { useEventHub } from '../context/EventHubContext.jsx';

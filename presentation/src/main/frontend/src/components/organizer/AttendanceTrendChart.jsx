@@ -11,39 +11,29 @@ export default function AttendanceTrendChart({ events = [] }) {
   const vals = sample.map((e) => Math.max(0, Number(e.registeredCount) || 0));
   const maxVal = Math.max(20, ...vals);
   const niceMax = Math.ceil(maxVal / 20) * 20;
+  const peakVal = Math.max(...vals);
   const w = 640;
-  const h = 230;
-  const padL = 50;
-  const padR = 24;
-  const padT = 18;
+  const h = 240;
+  const padL = 46;
+  const padR = 16;
+  const padT = 28;
   const padB = 34;
   const plotW = w - padL - padR;
   const plotH = h - padT - padB;
-  const stepX = sample.length > 1 ? plotW / (sample.length - 1) : 0;
+  const slotW = plotW / sample.length;
+  const barW = Math.min(48, Math.max(24, slotW * 0.52));
 
-  const pts = sample.map((e, i) => {
-    const x = sample.length > 1 ? padL + i * stepX : padL + plotW / 2;
-    const y = padT + plotH - (vals[i] / niceMax) * plotH;
+  const bars = sample.map((e, i) => {
+    const val = vals[i];
     const words = (e.title || '').split(/\s+/).filter(Boolean);
     const shortLabel = words.slice(0, 2).join(' ');
     return {
       id: e.id,
-      x,
-      y,
-      val: vals[i],
+      val,
       fullTitle: e.title || '',
       label: shortLabel.length > 13 ? `${shortLabel.slice(0, 12)}…` : shortLabel,
     };
   });
-
-  let linePath = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
-  for (let i = 1; i < pts.length; i += 1) {
-    const prev = pts[i - 1];
-    const curr = pts[i];
-    const cx = ((prev.x + curr.x) / 2).toFixed(1);
-    linePath += ` C ${cx} ${prev.y.toFixed(1)}, ${cx} ${curr.y.toFixed(1)}, ${curr.x.toFixed(1)} ${curr.y.toFixed(1)}`;
-  }
-  const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
 
   const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => ({
     val: Math.round(niceMax * t),
@@ -54,10 +44,24 @@ export default function AttendanceTrendChart({ events = [] }) {
     <div className="dash-chart-box">
       <svg viewBox={`0 0 ${w} ${h}`} className="dash-chart-svg" role="img" aria-label="Event registration volume chart">
         <defs>
-          <linearGradient id="ehAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--gold)" stopOpacity="0.34" />
-            <stop offset="100%" stopColor="var(--gold)" stopOpacity="0.02" />
+          <linearGradient id="dbuOrgBarDeep" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#093B66" />
+            <stop offset="100%" stopColor="#146FA8" />
           </linearGradient>
+          <linearGradient id="dbuOrgBarBright" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#1A82C4" />
+            <stop offset="100%" stopColor="#65B8EA" />
+          </linearGradient>
+          <pattern
+            id="dbuOrgBarHatch"
+            width="8"
+            height="8"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(38)"
+          >
+            <rect width="8" height="8" fill="#EEF4FA" />
+            <line x1="0" y1="0" x2="0" y2="8" stroke="#9DBAD6" strokeWidth="3" />
+          </pattern>
         </defs>
         {yTicks.map((tk) => (
           <g key={tk.val}>
@@ -66,48 +70,83 @@ export default function AttendanceTrendChart({ events = [] }) {
               y1={tk.y.toFixed(1)}
               x2={w - padR}
               y2={tk.y.toFixed(1)}
-              stroke="currentColor"
-              strokeOpacity="0.08"
-              strokeDasharray="3 4"
+              stroke="#0F172A"
+              strokeOpacity="0.07"
+              strokeDasharray="3 5"
             />
             <text
               x={padL - 10}
               y={(tk.y + 4).toFixed(1)}
               textAnchor="end"
-              fill="currentColor"
-              fillOpacity="0.55"
+              fill="#64748B"
               fontSize="11"
               fontFamily="var(--font-sans)"
+              style={{ fontVariantNumeric: 'tabular-nums' }}
             >
               {tk.val}
             </text>
           </g>
         ))}
-        {pts.length > 1 ? <path d={areaPath} fill="url(#ehAreaGrad)" /> : null}
-        {pts.length > 1 ? (
-          <path d={linePath} fill="none" stroke="var(--gold)" strokeWidth="2.5" strokeLinecap="round" />
-        ) : null}
-        {pts.map((p, idx) => {
-          const anchor =
-            pts.length > 1 && idx === 0
-              ? 'start'
-              : pts.length > 1 && idx === pts.length - 1
-                ? 'end'
-                : 'middle';
+        {bars.map((bar, idx) => {
+          const barH = Math.max(barW * 0.85, (bar.val / niceMax) * plotH);
+          const clampedH = Math.min(plotH, barH);
+          const x = padL + idx * slotW + (slotW - barW) / 2;
+          const y = padT + plotH - clampedH;
+          const cx = x + barW / 2;
+          const isPeak = bar.val === peakVal && peakVal > 0;
+          const fillId = isPeak
+            ? 'url(#dbuOrgBarDeep)'
+            : idx % 2 === 1
+              ? 'url(#dbuOrgBarBright)'
+              : 'url(#dbuOrgBarHatch)';
+          const rx = (barW / 2).toFixed(1);
           return (
-            <g key={p.id || idx}>
-              <circle cx={p.x.toFixed(1)} cy={p.y.toFixed(1)} r="4" fill="var(--gold)" stroke="var(--card)" strokeWidth="2">
-                <title>{`${p.fullTitle}: ${p.val} registrations`}</title>
-              </circle>
+            <g key={bar.id || idx} className="dash-bar-group">
+              <rect
+                x={x.toFixed(1)}
+                y={y.toFixed(1)}
+                width={barW.toFixed(1)}
+                height={clampedH.toFixed(1)}
+                rx={rx}
+                ry={rx}
+                fill={fillId}
+              >
+                <title>{`${bar.fullTitle}: ${bar.val} registrations`}</title>
+              </rect>
+              {isPeak ? (
+                <g>
+                  <rect
+                    x={(cx - 18).toFixed(1)}
+                    y={(y - 22).toFixed(1)}
+                    width="36"
+                    height="17"
+                    rx="8.5"
+                    fill="#EAF3FB"
+                    stroke="#C5DDF2"
+                    strokeWidth="1"
+                  />
+                  <text
+                    x={cx.toFixed(1)}
+                    y={(y - 10).toFixed(1)}
+                    textAnchor="middle"
+                    fill="#0B4A7C"
+                    fontSize="10"
+                    fontWeight="700"
+                    style={{ fontVariantNumeric: 'tabular-nums' }}
+                  >
+                    {bar.val}
+                  </text>
+                </g>
+              ) : null}
               <text
-                x={p.x.toFixed(1)}
+                x={cx.toFixed(1)}
                 y={h - 10}
-                textAnchor={anchor}
-                fill="currentColor"
-                fillOpacity="0.65"
+                textAnchor="middle"
+                fill={isPeak ? '#0B4A7C' : '#64748B'}
+                fontWeight={isPeak ? '700' : '500'}
                 fontSize="11"
               >
-                {p.label}
+                {bar.label}
               </text>
             </g>
           );

@@ -1,27 +1,19 @@
 # UniConnect DBU — Debre Birhan University Campus Event Platform
 
-Multi-module **Spring Boot 3** (Java 17+) Clean Architecture project with an integrated React + Vite UI bundled inside the `presentation` layer.
+Multi-module **Spring Boot 3** (Java 17+) Clean Architecture project with a UI-only `presentation` module (`presentation/src/main/frontend/`) integrated with backend `domain`, `application`, and `infrastructure` systems.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the complete module breakdown, database schema overview, and detailed business logic documentation.
 
 ## Clean Architecture Structure
 
 ```text
 .
-├── domain/                 # Core domain entities, domain exceptions, and repository port interfaces
-│   ├── src/
-│   └── pom.xml
-├── application/            # Use-case services and outbound ports (depends only on domain)
-│   ├── src/
-│   └── pom.xml
-├── infrastructure/         # JPA persistence adapters, Neon DB config, Clerk auth, UploadThing, PDF/QR & seeder
-│   ├── src/
-│   └── pom.xml
-├── presentation/           # Spring Boot entry point, REST controllers, exception advice, CORS & React UI
-│   ├── src/main/java/
-│   ├── src/main/resources/
-│   ├── src/main/frontend/  # React + Vite SPA source (served from classpath:/static when built)
-│   └── pom.xml
+├── domain/                 # Core entities, domain exceptions, and repository ports
+├── application/            # Use-case services, outbound ports, and REST API controllers (/api/**)
+├── infrastructure/         # Repository adapters, external integrations, DB config/seeder, and Spring Boot runner
+├── presentation/           # UI-only layer: React + Vite SPA (src/main/frontend) and UI route forwarding
 ├── database/
-│   └── schema.sql          # PostgreSQL / Neon & H2 DDL schema
+│   └── schema.sql          # MySQL 8+ DDL schema
 ├── .gitattributes
 ├── .gitignore
 ├── Dockerfile
@@ -34,38 +26,31 @@ Multi-module **Spring Boot 3** (Java 17+) Clean Architecture project with an int
 ### Dependency Direction
 
 ```text
-presentation ──(compile)──▶ application ──(compile)──▶ domain
-presentation ──(compile)──▶ domain
-presentation ──(runtime)──▶ infrastructure ──(compile)──▶ application & domain
+application ──(compile)──▶ domain
+infrastructure ──(compile)──▶ application & domain
+infrastructure ──(runtime)──▶ presentation (UI interface only)
 ```
-
-- `domain` has zero dependencies on outer layers or Spring Web/Data frameworks.
-- `application` depends solely on `domain`.
-- `infrastructure` implements `domain` repository ports and `application` outbound ports.
-- `presentation` depends on `application` and `domain` at compile time, and wires `infrastructure` at runtime only.
 
 ## Running Locally
 
 Requires **Java 17+** and **Apache Maven 3.9+**.
 
-1. Copy `.env.example` to `.env` and fill in `DATABASE_URL` (Neon PostgreSQL; falls back to in-memory H2 if unset), `UPLOADTHING_TOKEN`, `CLERK_PUBLISHABLE_KEY`, and `CLERK_SECRET_KEY`.
-2. Build and test all modules:
+1. Copy `.env.example` to `.env` and configure `DATABASE_URL` (e.g. `mysql://user:pass@localhost:3306/uniconnect_dbu` or Neon `postgresql://...`; falls back to in-memory H2 if unset), `UPLOADTHING_TOKEN`, `CLERK_PUBLISHABLE_KEY`, and `CLERK_SECRET_KEY`.
+2. Build all modules:
 
 ```bash
-mvn clean test
 mvn clean package
 ```
 
-3. Run the Spring Boot presentation server:
+3. Run the Spring Boot runtime (`infrastructure` hosts the executable app):
 
 ```bash
-mvn -pl presentation spring-boot:run
+mvn -pl infrastructure spring-boot:run
 ```
 
 API health check: `http://localhost:8080/api/health`.
 
-### Frontend Development (Optional)
-If running Vite in hot-reload mode alongside the Java API on port `8080`:
+### Frontend UI Development (Optional)
 
 ```bash
 cd presentation/src/main/frontend
@@ -73,7 +58,7 @@ npm install
 npm run dev
 ```
 
-To bundle the static SPA into `presentation/src/main/resources/static/` for standalone JAR execution:
+Vite runs on `http://localhost:3000` and proxies `/api/*` to the Java backend on `http://localhost:8080`. To build the static UI bundle into `presentation/src/main/resources/static/` for single-JAR serving:
 
 ```bash
 cd presentation/src/main/frontend

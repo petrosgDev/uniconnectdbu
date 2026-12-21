@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import EventHubData from '../data/eventHubData.js';
+import { EventHubData } from '../services/catalogStore.js';
 import { ROUTES } from '../config/routes.js';
 import { adminCheckVenueConflict } from '../services/apiClient.js';
 import { useEventHub } from '../context/EventHubContext.jsx';
@@ -168,8 +168,8 @@ export default function AdminDashboardPage() {
   const renderSection = () => {
     if (activeSection === 'profile') {
       const adminUser = currentUser || {
-        name: 'Dr. Dawit Tesfaye',
-        email: 'dawit.tesfaye@dbu.edu.et',
+        name: 'Haymanot',
+        email: 'haymanot@dbu.edu.et',
         department: 'Office of Student Affairs',
         studentIdNumber: 'DBU/ADM/001',
       };

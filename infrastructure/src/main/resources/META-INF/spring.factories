@@ -1,2 +1,2 @@
 org.springframework.boot.env.EnvironmentPostProcessor=\
-et.edu.dbu.eventhub.infrastructure.config.NeonEnvironmentPostProcessor
+et.edu.dbu.eventhub.infrastructure.database.NeonEnvironmentPostProcessor

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import EventHubData from '../../data/eventHubData.js';
+import { EventHubData } from '../../services/catalogStore.js';
 import { normalizeImagePath, uploadImage, validateEventForm } from '../../services/apiClient.js';
 import CustomSelect from '../common/CustomSelect.jsx';
 import Icon from '../common/Icon.jsx';

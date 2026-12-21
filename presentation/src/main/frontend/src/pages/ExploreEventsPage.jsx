@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import EventHubData from '../data/eventHubData.js';
+import { EventHubData } from '../services/catalogStore.js';
 import { ROUTES } from '../config/routes.js';
 import {
   filterAndSortEvents,

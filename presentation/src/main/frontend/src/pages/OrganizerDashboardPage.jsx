@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import EventHubData from '../data/eventHubData.js';
+import { EventHubData } from '../services/catalogStore.js';
 import { ROUTES } from '../config/routes.js';
 import {
   computeAvailableSeats,
@@ -19,6 +19,7 @@ import { useEventHub } from '../context/EventHubContext.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import DashboardLayout from '../components/layout/DashboardLayout.jsx';
 import KpiCard from '../components/common/KpiCard.jsx';
+import ProfileSetupBanner from '../components/common/ProfileSetupBanner.jsx';
 import CustomSelect from '../components/common/CustomSelect.jsx';
 import Icon from '../components/common/Icon.jsx';
 import { VendorStatusBadge } from '../components/common/StatusBadge.jsx';
@@ -399,6 +400,14 @@ export default function OrganizerDashboardPage() {
       return (
         <>
           {kpiBar}
+          {(!currentUser?.onboardingCompleted || Number(currentUser?.profileCompletion || 0) < 100) ? (
+            <ProfileSetupBanner
+              iconName="Building2"
+              title="Complete your organization profile"
+              subtitle="Add your details so students can find you."
+              to={currentUser?.onboardingCompleted ? `${ROUTES.onboarding}?edit=1` : ROUTES.onboarding}
+            />
+          ) : null}
           <div className="split-12">
             <div className="col-span-8" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
               <section className="card-surface">
@@ -2525,53 +2534,6 @@ export default function OrganizerDashboardPage() {
         {statusFlash ? (
           <div role="status" className={`status-box ${statusTone}`} style={{ marginTop: 0 }}>
             {statusFlash}
-          </div>
-        ) : null}
-
-        {activeSection === 'overview' &&
-        (!currentUser?.onboardingCompleted || Number(currentUser?.profileCompletion || 0) < 100) ? (
-          <div
-            className="card-surface"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '1rem',
-              padding: '1rem 1.15rem',
-              border: '1px solid var(--hairline)',
-              borderRadius: 'var(--radius-lg)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', minWidth: 0 }}>
-              <span
-                aria-hidden="true"
-                style={{
-                  width: '2.5rem',
-                  height: '2.5rem',
-                  display: 'grid',
-                  placeItems: 'center',
-                  flex: '0 0 auto',
-                  borderRadius: '0.7rem',
-                  background: 'rgba(var(--accent-rgb), 0.1)',
-                  color: 'var(--gold)',
-                }}
-              >
-                <Icon name="Building2" size={18} />
-              </span>
-              <div>
-                <p style={{ fontWeight: 700, fontSize: '0.9rem' }}>Complete your organization profile</p>
-                <p className="text-muted" style={{ marginTop: '0.15rem', fontSize: '0.78rem' }}>
-                  {Number(currentUser?.profileCompletion || 0)}% complete · Add your details so students can find you.
-                </p>
-              </div>
-            </div>
-            <Link
-              to={currentUser?.onboardingCompleted ? `${ROUTES.onboarding}?edit=1` : ROUTES.onboarding}
-              className="btn btn-outline btn-sm"
-              style={{ flex: '0 0 auto' }}
-            >
-              Continue setup <Icon name="ArrowRight" size={14} />
-            </Link>
           </div>
         ) : null}
 

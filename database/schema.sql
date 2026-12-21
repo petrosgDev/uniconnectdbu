@@ -1,4 +1,10 @@
--- UniConnect DBU — Database Schema (PostgreSQL / Neon & H2 compatible)
+-- UniConnect DBU — MySQL 8+ Database Schema
+
+CREATE DATABASE IF NOT EXISTS uniconnect_dbu
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE uniconnect_dbu;
 
 CREATE TABLE IF NOT EXISTS campus_events (
     id VARCHAR(255) PRIMARY KEY,
@@ -10,13 +16,14 @@ CREATE TABLE IF NOT EXISTS campus_events (
     time VARCHAR(255) NOT NULL,
     location VARCHAR(255) NOT NULL,
     venue_zone VARCHAR(255) NOT NULL,
+    campus VARCHAR(255) DEFAULT 'Main Campus',
     organizer VARCHAR(255) NOT NULL,
     organizer_email VARCHAR(255),
     organizer_department VARCHAR(255),
-    capacity INTEGER NOT NULL DEFAULT 0,
-    registered_count INTEGER NOT NULL DEFAULT 0,
-    attended_count INTEGER NOT NULL DEFAULT 0,
-    price_etb INTEGER NOT NULL DEFAULT 0,
+    capacity INT NOT NULL DEFAULT 0,
+    registered_count INT NOT NULL DEFAULT 0,
+    attended_count INT NOT NULL DEFAULT 0,
+    price_etb INT NOT NULL DEFAULT 0,
     image VARCHAR(255),
     status VARCHAR(255) NOT NULL DEFAULT 'approved',
     created_at VARCHAR(255),
@@ -31,14 +38,14 @@ CREATE TABLE IF NOT EXISTS campus_events (
     evidence_file_name VARCHAR(255),
     evidence_file_url VARCHAR(1000),
     approval_message VARCHAR(1000)
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS event_highlights (
     event_id VARCHAR(255) NOT NULL,
     highlight VARCHAR(255),
     CONSTRAINT fk_event_highlights_event
         FOREIGN KEY (event_id) REFERENCES campus_events (id) ON DELETE CASCADE
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS tickets (
     id VARCHAR(255) PRIMARY KEY,
@@ -54,8 +61,9 @@ CREATE TABLE IF NOT EXISTS tickets (
     student_department VARCHAR(255),
     issued_at VARCHAR(255),
     checked_in_at VARCHAR(255),
-    status VARCHAR(255) NOT NULL DEFAULT 'valid'
-);
+    status VARCHAR(255) NOT NULL DEFAULT 'valid',
+    INDEX idx_tickets_event_email (event_id, student_email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS certificates (
     id VARCHAR(255) PRIMARY KEY,
@@ -75,21 +83,22 @@ CREATE TABLE IF NOT EXISTS certificates (
     signatory_name VARCHAR(255),
     signatory_title VARCHAR(255),
     template_id VARCHAR(255) DEFAULT 'classic-crest',
-    logo_url TEXT,
-    signature_url TEXT,
+    logo_url LONGTEXT,
+    signature_url LONGTEXT,
     included_fields VARCHAR(500) DEFAULT 'fullName,universityId,department',
     issue_date VARCHAR(255),
     issuer VARCHAR(255),
     verification_status VARCHAR(255) DEFAULT 'verified',
-    hours_completed INTEGER NOT NULL DEFAULT 0
-);
+    hours_completed INT NOT NULL DEFAULT 0,
+    INDEX idx_certificates_event_recipient (event_id, recipient_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS governance_logs (
     id VARCHAR(255) PRIMARY KEY,
     action VARCHAR(500) NOT NULL,
     actor VARCHAR(255),
     timestamp VARCHAR(255)
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS organizer_applications (
     id VARCHAR(255) PRIMARY KEY,
@@ -99,7 +108,7 @@ CREATE TABLE IF NOT EXISTS organizer_applications (
     college VARCHAR(255),
     submitted_at VARCHAR(255),
     status VARCHAR(255) NOT NULL DEFAULT 'pending'
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS user_accounts (
     id VARCHAR(255) PRIMARY KEY,
@@ -116,61 +125,71 @@ CREATE TABLE IF NOT EXISTS user_accounts (
     college VARCHAR(200),
     campus VARCHAR(120),
     year_level VARCHAR(80),
-    avatar_url TEXT,
+    avatar_url LONGTEXT,
     organization_name VARCHAR(160),
     organization_description VARCHAR(500),
     organization_category VARCHAR(100),
-    organization_logo_url TEXT,
+    organization_logo_url LONGTEXT,
     contact_phone VARCHAR(40),
     contact_email VARCHAR(254),
     vendor_subtype VARCHAR(40),
     verification_status VARCHAR(40),
-    onboarding_step INTEGER NOT NULL DEFAULT 0,
+    onboarding_step INT NOT NULL DEFAULT 0,
     onboarding_completed BOOLEAN NOT NULL DEFAULT FALSE,
-    profile_completion INTEGER NOT NULL DEFAULT 0,
+    profile_completion INT NOT NULL DEFAULT 0,
     auth_provider VARCHAR(255) DEFAULT 'clerk',
     password_hash VARCHAR(255),
     created_at VARCHAR(255),
-    last_login_at VARCHAR(255)
-);
+    last_login_at VARCHAR(255),
+    INDEX idx_user_accounts_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS user_interests (
     user_id VARCHAR(255) NOT NULL,
     interest VARCHAR(100),
     CONSTRAINT fk_user_interests_user FOREIGN KEY (user_id) REFERENCES user_accounts (id) ON DELETE CASCADE
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS user_event_preferences (
     user_id VARCHAR(255) NOT NULL,
     preference VARCHAR(100),
     CONSTRAINT fk_user_event_preferences_user FOREIGN KEY (user_id) REFERENCES user_accounts (id) ON DELETE CASCADE
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS user_followed_organizations (
     user_id VARCHAR(255) NOT NULL,
     organization_id VARCHAR(160),
     CONSTRAINT fk_user_followed_organizations_user FOREIGN KEY (user_id) REFERENCES user_accounts (id) ON DELETE CASCADE
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS user_post_preferences (
     user_id VARCHAR(255) NOT NULL,
     preference VARCHAR(100),
     CONSTRAINT fk_user_post_preferences_user FOREIGN KEY (user_id) REFERENCES user_accounts (id) ON DELETE CASCADE
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS user_notification_preferences (
     user_id VARCHAR(255) NOT NULL,
     preference VARCHAR(100),
     CONSTRAINT fk_user_notification_preferences_user FOREIGN KEY (user_id) REFERENCES user_accounts (id) ON DELETE CASCADE
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS user_vendor_services (
     user_id VARCHAR(255) NOT NULL,
     service VARCHAR(100),
     CONSTRAINT fk_user_vendor_services_user FOREIGN KEY (user_id) REFERENCES user_accounts (id) ON DELETE CASCADE
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE INDEX IF NOT EXISTS idx_tickets_event_email ON tickets (event_id, student_email);
-CREATE INDEX IF NOT EXISTS idx_user_accounts_email ON user_accounts (email);
-CREATE INDEX IF NOT EXISTS idx_certificates_event_recipient ON certificates (event_id, recipient_name);
+CREATE TABLE IF NOT EXISTS media_assets (
+    id VARCHAR(255) PRIMARY KEY,
+    file_name VARCHAR(255) NOT NULL UNIQUE,
+    content_type VARCHAR(255) NOT NULL,
+    external_url VARCHAR(1000),
+    data LONGBLOB
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS platform_catalogs (
+    catalog_key VARCHAR(255) PRIMARY KEY,
+    category VARCHAR(255) NOT NULL DEFAULT 'catalog',
+    payload_json LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import EventHubData from '../../data/eventHubData.js';
-import { UNIVERSITY_ORGANIZATION_GROUPS } from '../../data/universityOrganizations.js';
+import { EventHubData } from '../../services/catalogStore.js';
+import { UNIVERSITY_ORGANIZATION_GROUPS } from '../../services/catalogStore.js';
 import { ROUTES } from '../../config/routes.js';
 import { getUserInitials } from '../../services/apiClient.js';
 import { mountUserButton } from '../../services/clerkAuth.js';
